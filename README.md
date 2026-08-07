@@ -1,8 +1,10 @@
 # From condensed edge current to neuron-level control
 
-Reproducible code, compact analysis inputs, derived data, static figures, and an
-offline interactive visualization for neuron-level transport attribution in the
-*Drosophila* optic-lobe connectome.
+Reproducible code, compact analysis inputs, derived data, static figures, and a
+live and downloadable interactive visualization for neuron-level transport
+attribution in the *Drosophila* optic-lobe connectome.
+
+[Launch the live 3D connectome-control explorer](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/)
 
 This repository contains computational research artifacts only. Draft article
 files, typesetting sources, submission documents, and experimental-planning
@@ -10,10 +12,10 @@ dossiers are intentionally excluded.
 
 ## What this analysis asks
 
-The parent study showed that modeled edge current is highly concentrated and
-that deleting the highest-current edge backbone sharply reduces finite-horizon
-access to descending-neuron targets. The present analysis asks a different set
-of neuron-level questions:
+Earlier edge-level analysis showed that modeled edge current is highly
+concentrated and that deleting the highest-current edge backbone sharply
+reduces finite-horizon access to descending-neuron targets. This analysis asks
+a different set of neuron-level questions:
 
 1. Which individual neurons intercept the largest fraction of successful
    target-reaching paths?
@@ -161,7 +163,11 @@ matched-target covariate balance.
 python scripts/make_visualizations.py
 ```
 
-The interactive output is self-contained:
+The live explorer is hosted with GitHub Pages:
+
+[Launch the live 3D connectome-control explorer](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/)
+
+The same self-contained file can also be downloaded and opened offline:
 
 [Open the offline 3D connectome-control map](results/figures/advanced/interactive_connectome_control_map.html)
 
