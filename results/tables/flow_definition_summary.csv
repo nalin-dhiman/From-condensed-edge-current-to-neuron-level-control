@@ -1,0 +1,4 @@
+flow_definition,top_fraction,top_edge_count,top_edge_score_share
+forward_target_seeded_ppr,0.01,60994,0.3906565020924848
+reverse_target_seeded_ppr,0.01,60994,0.3899265338263388
+finite_horizon_successful_path_current,0.01,60994,0.3242891227508639

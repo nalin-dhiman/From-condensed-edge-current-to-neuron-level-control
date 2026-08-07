@@ -1,0 +1,2 @@
+n_compared,pearson_correlation,mean_absolute_error,root_mean_squared_error,ci95_coverage
+75.0,0.9995693099157874,0.0003580189037853745,0.0005410947314431889,0.9733333333333334

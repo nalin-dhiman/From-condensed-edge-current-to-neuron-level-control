@@ -1,0 +1,13 @@
+source_dataset: optic-lobe:v1.1
+canonical_build_version: v2_b
+distribution_packaging: column-reduced rows; exact edge distance derived from node centroids; parquet zstd level 19
+node_rows: 46463
+edge_rows: 6099492
+total_synapse_weight: 23753506
+weight_map: linear
+min_synapses: 1
+remove_autapses: true
+drop_missing_positions: true
+canonical_build_seed: 42
+strict_build: true
+packaged_on: 2026-08-07

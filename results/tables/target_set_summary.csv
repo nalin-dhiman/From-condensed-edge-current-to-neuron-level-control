@@ -1,0 +1,4 @@
+target_definition,source,candidate_ids_in_source,transport_ids_present_in_graph,missing_from_current_graph,transport_bodyIds,missing_bodyIds,interpretation
+audited17_finalpush_transport,data/annotations/descending_neurons.csv,17,17,0,10063;10065;10068;10106;10143;10264;10286;10705;11103;11369;14636;20418;21316;512245;517830;536048;575082,,Current transport target set used in the revised paper and follow-up candidate ranking.
+legacy27_annotation_audit_intersection,data/annotations/DN_identification_audit.csv,27,11,16,10063;10068;10106;10143;10264;10286;11103;20418;517830;536048;575082,10237;10440;10544;10668;10873;11502;11881;12821;13096;13229;14114;23882;27135;27607;33851;514333,Older 27-candidate DN audit intersected with the current canonical graph.
+strict11_v2_7_final_inclusion,data/annotations/DN_validated_list.csv,11,11,0,10063;10068;10106;10143;10264;10286;11103;20418;517830;536048;575082,,Most conservative final-inclusion DN list from the v2.7 audit.
