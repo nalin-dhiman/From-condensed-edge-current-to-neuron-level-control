@@ -1,0 +1,5 @@
+search_scope,annotation_fields,name_or_pattern,matching_bodies,interpretation
+Canonical graph,type;instance:string;flywireType:string,DN or descending,17,Fifteen bodies belong to catalogued descending types and two are DN1a clock neurons
+Canonical graph,type;instance:string;flywireType:string,giant or fiber or fibre or moonwalker or MDN or standalone GF,0,No additional matches by these names; annotation search does not exclude unrecognized descending identities
+Original neuron export,type:string;instance:string;flywireType:string,DN or descending,33,Thirty-one DN-labelled bodies plus two DN1a clock neurons; sixteen DN-labelled bodies become isolates after coordinate filtering
+Original neuron export,type:string;instance:string;flywireType:string,giant or fiber or fibre or moonwalker or MDN or standalone GF,0,No additional matches by these names; absence of an annotation is not anatomical proof of absence

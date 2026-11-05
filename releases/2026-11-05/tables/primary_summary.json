@@ -1,0 +1,75 @@
+{
+  "seconds": 32.106717692222446,
+  "nodes": 46463,
+  "edges": 6099492,
+  "weight_sum": 23753506.0,
+  "targets": 15,
+  "sources": {
+    "uniform": 46463,
+    "early_visual": 701
+  },
+  "primary_walks_per_replicate": 250000,
+  "replicates": 4,
+  "baselines": [
+    {
+      "source": "uniform",
+      "horizon": 20,
+      "source_count": 46463,
+      "target_count": 15,
+      "walks": 1000000,
+      "successful_walks": 21071,
+      "mc_hit": 0.021071,
+      "exact_hit": 0.021112823669949873
+    },
+    {
+      "source": "uniform",
+      "horizon": 50,
+      "source_count": 46463,
+      "target_count": 15,
+      "walks": 1000000,
+      "successful_walks": 43867,
+      "mc_hit": 0.043867,
+      "exact_hit": 0.04382666439981328
+    },
+    {
+      "source": "uniform",
+      "horizon": 100,
+      "source_count": 46463,
+      "target_count": 15,
+      "walks": 1000000,
+      "successful_walks": 64992,
+      "mc_hit": 0.064992,
+      "exact_hit": 0.06507501477747114
+    },
+    {
+      "source": "early_visual",
+      "horizon": 20,
+      "source_count": 701,
+      "target_count": 15,
+      "walks": 1000000,
+      "successful_walks": 21969,
+      "mc_hit": 0.021969,
+      "exact_hit": 0.021916946521330843
+    },
+    {
+      "source": "early_visual",
+      "horizon": 50,
+      "source_count": 701,
+      "target_count": 15,
+      "walks": 1000000,
+      "successful_walks": 45357,
+      "mc_hit": 0.045357,
+      "exact_hit": 0.04524791122717401
+    },
+    {
+      "source": "early_visual",
+      "horizon": 100,
+      "source_count": 701,
+      "target_count": 15,
+      "walks": 1000000,
+      "successful_walks": 66922,
+      "mc_hit": 0.066922,
+      "exact_hit": 0.06693427903308809
+    }
+  ]
+}

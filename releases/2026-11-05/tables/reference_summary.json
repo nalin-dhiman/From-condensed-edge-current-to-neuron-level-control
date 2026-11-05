@@ -1,0 +1,11 @@
+{
+  "seconds": 313.85639831982553,
+  "main_sets": 500,
+  "sensitivity_sets": 100,
+  "walks_per_set": 100000,
+  "main_neighborhood": 5,
+  "sensitivity_neighborhood": 15,
+  "inference": "Descriptive comparison of a discovery panel; no p-values, q-values, or FDR claim.",
+  "excluded_target_pool": "Primary targets and displayed discovery panel",
+  "fixed_graph": true
+}

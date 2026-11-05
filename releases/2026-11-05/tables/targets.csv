@@ -1,0 +1,16 @@
+bodyId,cell_type,instance,classification,ontology_id,classification_source,original_export_id_verified
+10063,DNp27,DNp27_R,descending neuron of the posterior brain,FBbt:00047660,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047660,true
+10065,DNb05,DNb05_R,descending neuron of the anterior ventral brain,FBbt:00047586,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047586,true
+10068,DNp30,DNp30_R,descending Drosulfakinin MP1a neuron,FBbt:00051433,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00051433,true
+10106,DNp11,DNp11_R,descending neuron of the posterior brain,FBbt:00047644,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047644,true
+10143,DNp30,DNp30_L,descending Drosulfakinin MP1a neuron,FBbt:00051433,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00051433,true
+10264,DNp31,DNp31_R,descending neuron of the posterior brain,FBbt:00047664,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047664,true
+10286,DNpe053,DNpe053_L,descending neuron of the posterior brain,FBbt:20003316,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A20003316,true
+10705,DNc02,DNc02_L,descending neuron of the pars intercerebralis,FBbt:00047589,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047589,true
+11103,DNge141,DNge141_R,descending neuron of the gnathal ganglion,FBbt:20007452,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A20007452,true
+11369,DNc01,DNc01_L,descending neuron of the pars intercerebralis,FBbt:00047588,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047588,true
+20418,DNpe053,DNpe053_R,descending neuron of the posterior brain,FBbt:20003316,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A20003316,true
+512245,DNc01,DNc01_R,descending neuron of the pars intercerebralis,FBbt:00047588,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047588,true
+517830,DNge030,DNge030_R,descending neuron of the gnathal ganglion,FBbt:20007342,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A20007342,true
+536048,DNp27,DNp27_L,descending neuron of the posterior brain,FBbt:00047660,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A00047660,true
+575082,DNpe021,DNpe021_R,descending neuron of the posterior brain,FBbt:20001012,https://flybase.org/cgi-bin/cvreport.pl?cvterm=FBbt%3A20001012,true

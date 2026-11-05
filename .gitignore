@@ -13,3 +13,25 @@ Thumbs.db
 *.swp
 results/audits/*.md
 !results/audits/.gitkeep
+
+# Computational caches and local environments
+cache/
+
+# Private publication files and working notes never belong in this repository
+*.tex
+*.bib
+*.bbl
+*.aux
+*.blg
+*.fdb_latexmk
+*.fls
+*.zip
+main.pdf
+*manuscript*.pdf
+supplementary_material.pdf
+cover_letter*
+manuscript/
+manuscripts/
+private/
+notes/
+reports/

@@ -1,0 +1,9 @@
+{
+  "exact_hit": 0.04382666439981328,
+  "current_total": 0.9998973949709551,
+  "mean_length_given_success": 22.814818528037808,
+  "top1pct_fraction": 0.3246684314706959,
+  "top1pct_edges": 60994,
+  "seconds": 3.5757671599276364,
+  "mean_visit_mae": 6.573972943692975e-05
+}

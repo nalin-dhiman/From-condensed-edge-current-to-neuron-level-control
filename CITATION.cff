@@ -1,25 +1,28 @@
 cff-version: 1.2.0
-message: "Please cite the parent publication and this repository when using these computational artifacts."
-title: "From condensed edge current to neuron-level control: computational research artifacts"
+message: "If you use this software or its derived data, cite this version using the metadata below."
+title: "Neuron-level transport vulnerability: connectome analysis software and data"
 type: software
+version: "2026-11-05"
 authors:
   - family-names: Dhiman
     given-names: Nalin
     email: d24008@students.iitmandi.ac.in
+    affiliation: "School of Computing and Electrical Engineering, Indian Institute of Technology Mandi, Himachal Pradesh, India"
   - family-names: Panwar
     given-names: Siddharth
+    affiliation: "School of Computing and Electrical Engineering, Indian Institute of Technology Mandi, Himachal Pradesh, India"
 repository-code: "https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control"
-date-released: 2026-08-07
-preferred-citation:
-  type: article
-  authors:
-    - family-names: Dhiman
-      given-names: Nalin
-    - family-names: Panwar
-      given-names: Siddharth
-  title: "Flow condensation and nonlinear fragility in spatially embedded directed networks"
-  journal: "Physica A: Statistical Mechanics and its Applications"
-  volume: 698
-  year: 2026
-  start: 131773
-  doi: "10.1016/j.physa.2026.131773"
+date-released: "2026-11-05"
+references:
+  - type: article
+    authors:
+      - family-names: Dhiman
+        given-names: Nalin
+      - family-names: Panwar
+        given-names: Siddharth
+    title: "Flow condensation and nonlinear fragility in spatially embedded directed networks"
+    journal: "Physica A: Statistical Mechanics and its Applications"
+    volume: "698"
+    year: 2026
+    start: "131773"
+    doi: "10.1016/j.physa.2026.131773"

@@ -1,0 +1,62 @@
+{
+  "release": "2026-11-05",
+  "title": "Neuron-level transport vulnerability in a Drosophila visual connectome",
+  "authors": [
+    "Nalin Dhiman",
+    "Siddharth Panwar"
+  ],
+  "affiliation": "School of Computing and Electrical Engineering, Indian Institute of Technology Mandi, Mandi, Himachal Pradesh, India",
+  "figure_typography": {
+    "family": "Latin Modern",
+    "source_text_size_pt": 10.95,
+    "weight": "normal",
+    "rendering": "Matplotlib with T1 lmodern LaTeX text rendering"
+  },
+  "python": "3.12",
+  "dataset": "optic-lobe:v1.1",
+  "canonical_graph_repository": "https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control",
+  "public_repository_head_observed_2026_11_05": "44209eae49b2be4fe0b64c916dab885ec37098c4",
+  "public_repository_head_is_this_release": false,
+  "dataset_reference": {
+    "authors": "Nern et al.",
+    "year": 2025,
+    "title": "Connectome-driven neural inventory of a complete visual system",
+    "doi": "10.1038/s41586-025-08746-0"
+  },
+  "graph_lineage_reference": {
+    "authors": "Dhiman and Panwar",
+    "year": 2026,
+    "title": "Flow condensation and nonlinear fragility in spatially embedded directed networks",
+    "doi": "10.1016/j.physa.2026.131773"
+  },
+  "original_canonical_sha256": {
+    "nodes.parquet": "4faf876596d99f93357aa673ee2119da2b12fc3e39658c526aedd0ceda3fa8cd",
+    "edges.parquet": "f143a75cc9d38151fb1bf985efbf413f0caf65a190b4bd320011678dd9ac92b5",
+    "neuron_compartment_membership.csv": "15fe895a8f3a88e5c94e1973f87f127ab577426238ada5504497bfe2d61951eb"
+  },
+  "nodes": 46463,
+  "edges": 6099492,
+  "synapses": 23753506,
+  "primary_target_count": 15,
+  "primary_target_types": 11,
+  "coordinate_field": "Original somaLocation:point{srid:9157}; x/y/z preserved without scaling",
+  "identifier_namespace": "Original optic-lobe:v1.1 neuPrint body identifiers",
+  "weight_scope": "Right optic-lobe OL(R) postsynaptic contacts; not complete outputs of all neurons",
+  "graph_filters": [
+    "remove autapses",
+    "exclude connections with missing endpoint coordinates",
+    "exclude resulting isolated nodes"
+  ],
+  "compact_input_transformation": "Select necessary columns; lossless integer storage width reduction in edge columns; preserve row order and all numerical values",
+  "tracing_status_counts": {
+    "Traced": 46249,
+    "Orphan": 112,
+    "Anchor": 89,
+    "Assign": 8,
+    "": 4,
+    "(missing)": 1
+  },
+  "metadata_inputs": "output_budgets.csv and curated targets.csv supplied in tables/",
+  "original_raw_export_bundled": false,
+  "rights": "Original data terms and attribution apply; inclusion does not assign a new license to source data."
+}
