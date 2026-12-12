@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore neuronal route interception across regional and whole-CNS connectome graphs, compare endpoint access, and experiment with a finite-horizon network model.">
+  <meta name="theme-color" content="#123e43">
+  <title>Connectome route explorer</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="simulator.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#explore">Skip to explorer</a>
+  <header class="topbar wrap">
+    <a class="brand" href="./"><img src="assets/icon.svg" alt="" width="34" height="34">Connectome <span>route explorer</span></a>
+    <a class="repo-link" href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control">Code &amp; data <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div class="hero-copy">
+        <p class="eyebrow">DROSOPHILA · DIRECTED, SYNAPSE-WEIGHTED NETWORKS</p>
+        <h1>Explore routes through<br>the connectome.</h1>
+        <p class="intro">Follow structural access to descending neurons. See how graph scope, endpoints, and output rules shape the routes that a neuron can intercept.</p>
+        <div class="hero-actions"><a class="button" href="#explore">Explore the results <span aria-hidden="true">↓</span></a><a class="text-link" href="#simulator" data-open-tab="simulator">Try the live model →</a></div>
+        <p class="release">Processed results · 12 December 2026 · no installation required</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 430 330"><defs><linearGradient id="route"><stop stop-color="#3f8e94"/><stop offset="1" stop-color="#e3ac62"/></linearGradient></defs><g fill="none" stroke="#b3c9c6" stroke-width="1.2"><path d="M25 175L85 80 162 130 246 42 320 100 400 70M25 175L110 250 162 130 232 215 320 100 400 205M85 80L232 215 335 284 400 205M110 250L246 42M162 130L320 100M232 215L400 70"/></g><g fill="none" stroke="url(#route)" stroke-width="4"><path d="M25 175L162 130 232 215 400 205M85 80L162 130 320 100 400 205"/></g><g fill="#e7eeeb" stroke="#90aba7" stroke-width="2"><circle cx="25" cy="175" r="9"/><circle cx="85" cy="80" r="9"/><circle cx="110" cy="250" r="7"/><circle cx="246" cy="42" r="7"/><circle cx="232" cy="215" r="11"/><circle cx="320" cy="100" r="11"/><circle cx="335" cy="284" r="7"/><circle cx="400" cy="70" r="7"/></g><circle cx="162" cy="130" r="23" fill="#2f777c" fill-opacity=".13"/><circle cx="162" cy="130" r="12" fill="#2f777c"/><rect x="389" y="194" width="22" height="22" rx="5" fill="#cf9452"/><g fill="#436967" font-size="11" font-family="system-ui,sans-serif"><text x="136" y="174">intercept</text><text x="366" y="241">target</text></g></svg>
+        <div class="art-note">A route model, drawn schematically</div>
+      </div>
+    </section>
+    <div class="scope-strip wrap"><div><strong>166,700</strong><span>CNS neurons</span></div><div><strong>25.6 million</strong><span>directed CNS connections</span></div><div><strong>13 conditions</strong><span>graph, source &amp; target choices</span></div><p>Accessibility is measured in graph transitions.<br>It does not represent firing dynamics or elapsed time.</p></div>
+    <section class="explorer wrap" id="explore">
+      <div class="tabbar" role="tablist" aria-label="Explorer views">
+        <button id="tab-results" role="tab" aria-selected="true" aria-controls="results" tabindex="0">01 <span>Results explorer</span></button>
+        <button id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1">02 <span>Compare conditions</span></button>
+        <button id="tab-simulator" role="tab" aria-selected="false" aria-controls="simulator" tabindex="-1">03 <span>Live route model</span></button>
+        <a href="historical.html">04 <span>Original 3D map ↗</span></a>
+      </div>
+      <p id="load-status" role="status">Loading the processed results…</p>
+      <noscript><p class="notice">JavaScript is required for the controls. All numerical tables are also available in the <a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/tree/main/releases/2026-12-12/expanded/results">data directory</a>.</p></noscript>
+      <section id="results" role="tabpanel" aria-labelledby="tab-results">
+        <div class="section-head"><div><p class="eyebrow">PRECOMPUTED CONNECTOME RESULTS</p><h2>Which neurons intercept successful routes?</h2></div><a class="small-link" id="download-screen" href="#">Full screen · CSV.gz ↗</a></div>
+        <div class="condition-field"><label for="condition">Analysis condition</label><select id="condition" disabled><option>Loading…</option></select></div>
+        <p class="context" id="condition-context"></p>
+        <div class="metrics" id="condition-metrics"></div>
+        <div class="two-columns"><article class="card"><div class="card-heading"><h3>Highest Monte Carlo ranks</h3><span>Top 12 bodies</span></div><p class="caption">Share of successful paths lost under a complete output block. Select a bar to inspect a neuron.</p><div id="ranking-chart" class="bars"></div><p class="caption">Bars show Monte Carlo estimates; whiskers show 95% Wilson intervals. Exact checks appear in the selected-neuron panel. Ranks are specific to this condition.</p></article>
+        <article class="card detail"><p class="eyebrow">SELECTED NEURON</p><h3 id="candidate-name">—</h3><div id="candidate-detail"></div><h4>Where do its intercepted routes end?</h4><p class="caption">Largest 15 shares of the exact loss, grouped by first target hit.</p><div id="decomposition-chart" class="bars compact"></div><p id="decomposition-note" class="caption"></p></article></div>
+        <article class="card table-card"><div class="card-heading"><h3>Browse the candidate snapshot</h3><a id="download-exact" class="small-link" href="#">Exact checks · CSV ↗</a></div><p class="caption">Top 200 Monte Carlo ranks, plus featured and exactly evaluated bodies. Search applies to this snapshot; the full all-neuron screen is linked above.</p><div class="table-tools"><label>Find a type, instance or body ID<input id="candidate-search" type="search" placeholder="e.g. Li39, DNp01 or 10051"></label><label>Order by<select id="candidate-sort"><option value="rank">Monte Carlo rank</option><option value="in_strength">In-strength</option><option value="output_retained_fraction">Output retained</option></select></label></div><div class="table-scroll"><table><thead><tr><th scope="col">MC rank</th><th scope="col">Neuron / body ID</th><th scope="col">MC loss</th><th scope="col">Exact loss</th><th scope="col">In-strength</th><th scope="col">Output retained</th></tr></thead><tbody id="candidate-table"></tbody></table></div><div class="table-bottom"><span id="table-count" class="caption"></span><button class="secondary" id="more-candidates">Show more</button></div></article>
+        <div class="two-columns"><article class="card"><div class="card-heading"><h3>First-target distribution</h3><a id="download-targets" class="small-link" href="#">All targets · CSV ↗</a></div><p class="caption" id="target-note"></p><div id="target-chart" class="bars compact"></div></article><article class="card"><h3>Compare with local strength</h3><div id="feature-detail"></div><p class="caption">These comparisons use the same graph and process. Joint losses evaluate 20 bodies together and need not equal the sum of single-neuron effects.</p><div class="control-note"><h4>LC4 wiring control · CNS</h4><p id="control-detail"></p><p class="caption">Access from 126 LC4 sources to four DNp02/DNp11 bodies. This is a structural wiring control.</p></div></article></div>
+      </section>
+      <section id="compare" role="tabpanel" aria-labelledby="tab-compare" hidden>
+        <div class="section-head"><div><p class="eyebrow">EXACT SELECTED-NEURON EFFECTS</p><h2>Follow one body across graph choices.</h2></div></div>
+        <div class="table-tools"><label for="compare-candidate">Neuron<select id="compare-candidate"></select></label><label for="compare-mode">Source design<select id="compare-mode"><option value="common">46,291 common sources · fixed 15 targets</option><option value="native">All 13 conditions · native source sets</option></select></label></div>
+        <p class="notice" id="compare-note"></p><article class="card"><div id="comparison-chart" class="bars wide-label"></div></article><article class="card table-card"><div class="table-scroll"><table><thead><tr><th>Condition</th><th>Sources</th><th>Baseline access</th><th>Exact relative loss</th></tr></thead><tbody id="comparison-table"></tbody></table></div></article>
+      </section>
+      <section id="simulator" role="tabpanel" aria-labelledby="tab-simulator" hidden>
+        <div class="section-head"><div><p class="eyebrow">LIVE CALCULATION · SIX-NODE TEACHING NETWORK</p><h2>Change the network. Watch access change.</h2></div><button class="secondary" id="toy-reset">Reset</button></div>
+        <p class="context">Start every walk at S. Reach an absorbing target within the chosen horizon. The probabilities below are recomputed exactly in your browser; this small network is a teaching example.</p>
+        <div class="toy-layout"><article class="card toy-controls">
+          <label>Output rule<select id="toy-rule"><option value="budget">Output budget · external weight exits</option><option value="closed">Row normalized · retained edges only</option></select></label>
+          <label>Targets<select id="toy-targets"><option value="single">T only</option><option value="both">T and U</option></select></label>
+          <label>Intervention<select id="toy-intervention"><option value="block">Block outputs</option><option value="remove">Remove body and renormalize</option></select></label>
+          <label>Selected body<select id="toy-candidate"><option>A</option><option>B</option><option>C</option></select></label>
+          <label for="toy-horizon">Horizon <output id="toy-horizon-value">10</output><input id="toy-horizon" type="range" min="1" max="50" value="10"></label>
+          <label for="toy-direct">A → T weight <output id="toy-direct-value">3</output><input id="toy-direct" type="range" min="1" max="8" value="3"></label>
+          <label for="toy-outside">A → outside weight <output id="toy-outside-value">12</output><input id="toy-outside" type="range" min="0" max="30" value="12"></label>
+          <label for="toy-block" id="toy-block-label">Block probability on departure <output id="toy-block-value">100%</output><input id="toy-block" type="range" min="0" max="100" value="100"></label>
+        </article><div><article class="card network-card"><svg id="toy-network" viewBox="0 0 740 390" role="img" aria-label="Directed teaching network with start S, intermediate nodes A, B, C, U and target T"></svg><div class="network-legend"><span><i class="dot start"></i> Start</span><span><i class="dot selected"></i> Intervention</span><span><i class="dot target"></i> Target</span><span>Edge labels = weights</span></div></article><div class="metrics toy-metrics" id="toy-metrics" aria-live="polite"></div><p class="caption" id="toy-explanation"></p></div></div>
+        <article class="card"><div class="card-heading"><h3>Sample paths through the intervention</h3><button class="secondary" id="toy-stop" hidden>Stop animation</button></div><div class="sample-controls"><label>Random seed<input id="toy-seed" type="number" min="0" max="4294967295" value="20261212"></label><button class="button" id="toy-sample">Sample 10,000 paths</button></div><p id="toy-sample-result" role="status" class="context">Sampled access can be compared with the exact intervention probability. The animation shows the first 40 paths; faint dots are unsuccessful routes.</p><p class="caption">Targets absorb immediately. An output block sends the selected fraction of departures to failure. Removal deletes the selected body and its incident edges, then recomputes row totals, keeping the external weight fixed. These definitions belong to this teaching model.</p></article>
+      </section>
+    </section>
+    <section class="wrap methods"><h2>Read the model with the results.</h2><div class="method-grid"><div><h3>Relative loss</h3><p>(Baseline access − access after blocking) / baseline access. All current connectome conditions start at non-target neurons.</p></div><div><h3>Two output rules</h3><p>Row normalization distributes probability across retained outputs. Output budgets also account for exported weight outside the represented neuronal graph, allocating the deficit to failure.</p></div><div><h3>Scope &amp; uncertainty</h3><p>The 13-condition browser reads saved numerical tables. It does not rerun the CNS analysis. Sampling intervals describe a fixed graph process; they do not quantify reconstruction error.</p></div></div><p><a class="text-link" href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/releases/2026-12-12/DATA_DICTIONARY.md">Data dictionary ↗</a> <a class="text-link" href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/releases/2026-12-12/DATA_SOURCES.md">Sources &amp; reuse ↗</a> <a class="text-link" href="explorer-offline.html" download>Download offline explorer ↓</a></p></section>
+  </main>
+  <footer class="wrap"><span>Connectome route explorer · release 2026-12-12</span><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/tree/main/site">Explorer source ↗</a></footer>
+</body>
+</html>

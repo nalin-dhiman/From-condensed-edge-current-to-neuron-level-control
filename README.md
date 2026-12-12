@@ -3,6 +3,23 @@
 Reproducible analysis of finite-horizon structural access in directed,
 synapse-weighted *Drosophila* neuronal graphs.
 
+**[Open the interactive explorer →](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/)**
+
+[![Connectome route explorer: current results, condition comparisons, and a live route model](site/assets/preview.png)](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/)
+
+| Explore in your browser | What you can do |
+|---|---|
+| [Current results](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/#results) | Browse 13 conditions, search the candidate snapshot, inspect exact effects and first-target contributions, and open the full numerical tables. |
+| [Compare conditions](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/#compare) | Follow six bodies across graph scopes and output rules, with a default comparison that holds sources and targets fixed. |
+| [Live route model](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/#simulator) | Change a teaching network's weights, horizon, targets and interventions. Access probabilities update exactly; seeded random paths can be animated. |
+| [Original 3D map](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/historical.html) | Rotate the archived spatial map and inspect its original 17-target configuration. |
+| [Download the current offline explorer](https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/explorer-offline.html) | Save the standalone HTML and open it locally. Current result browsing and the teaching model run without installation. |
+
+The current-results browser reads versioned, precomputed tables. The live model
+recomputes a small schematic network in your browser. GitHub renders this README
+as a static page; the links above open the interactive GitHub Pages site.
+[Explorer source, build instructions and model definitions](site/README.md).
+
 **Current computational release: [2026-12-12](releases/2026-12-12/).**
 
 The workflow combines a regional reference graph, a coordinate-independent
@@ -61,6 +78,9 @@ physical time per transition require additional model assumptions.
 ## Earlier resources
 
 [2026-11-05](releases/2026-11-05/) remains available as a versioned archive.
-The root-level `data/`, `scripts/`, `results/`, `docs/`, `tests/` and existing
-interactive explorer describe earlier configurations. Use the current dated
-release for the non-target-source and expanded-scope workflow.
+The root-level analytical `data/`, `results/`, `docs/` and older analysis scripts
+describe earlier configurations. The [original HTML](results/figures/advanced/interactive_connectome_control_map.html)
+remains at its existing path and is also served through the archive page above.
+Use the current dated release for the non-target-source and expanded-scope
+workflow. The `site/` directory and `scripts/build_explorer.py` provide the current
+interactive companion.

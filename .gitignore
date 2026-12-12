@@ -16,6 +16,7 @@ results/audits/*.md
 
 # Computational caches and local environments
 cache/
+_site/
 
 # Private publication files and working notes never belong in this repository
 *.tex
