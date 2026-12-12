@@ -8,6 +8,7 @@ No connectome analysis is rerun and no synthetic edges are added.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import csv
 import gzip
 import hashlib
@@ -67,6 +68,13 @@ def position(value):
 def content_sha256(nodes, edges):
     """Pin exact subgraph content independently of the selection algorithm."""
     canonical = json.dumps({"nodes": nodes, "edges": edges}, ensure_ascii=False,
+                           allow_nan=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def context_sha256(points, classes):
+    """Pin the aligned context coordinates and source neuron classes."""
+    canonical = json.dumps({"points": points, "classes": classes}, ensure_ascii=False,
                            allow_nan=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -164,8 +172,12 @@ def generate_snapshot():
     ]
     located = [i for i, point in enumerate(locations) if point is not None]
     context = sorted(located, key=lambda i: hashlib.sha256(body_ids[i].encode()).digest())[:CONTEXT_POINTS]
+    context_points = [locations[i] for i in context]
+    context_classes = [text(nodes.iloc[i].superclass) or "unknown" for i in context]
     return {"schema_version": 1, "release": RELEASE, "datasets": datasets,
-            "context": {"points": [locations[i] for i in context],
+            "context": {"points": context_points, "classes": context_classes,
+                        "classCounts": dict(sorted(Counter(context_classes).items())),
+                        "content_sha256": context_sha256(context_points, context_classes),
                         "selection": "Up to 4000 located CNS neurons with the smallest SHA256(bodyId), without replacement.",
                         "totalLocated": len(located), "units": "exported soma-coordinate units"},
             "source_sha256": sources}
@@ -180,6 +192,27 @@ def validate_snapshot(payload, verify_sources=True):
         raise ValueError("Unrecognized graph snapshot schema or release")
     if not payload.get("datasets"):
         raise ValueError("No graph datasets")
+    context = payload.get("context", {})
+    points = context.get("points", [])
+    if len(points) > CONTEXT_POINTS or any(
+            not isinstance(point, list) or len(point) != 3 or
+            not all(type(value) in (int, float) and math.isfinite(value) for value in point)
+            for point in points):
+        raise ValueError("Invalid context soma coordinates")
+    if type(context.get("totalLocated")) is not int or context["totalLocated"] < len(points):
+        raise ValueError("Invalid context population count")
+    # These fields extend schema v1 without invalidating older coordinate-only
+    # snapshots. When present, all three must agree so color metadata cannot
+    # silently move out of alignment with its soma positions.
+    if any(key in context for key in ("classes", "classCounts", "content_sha256")):
+        classes = context.get("classes")
+        if not isinstance(classes, list) or len(classes) != len(points) or any(
+                not isinstance(value, str) or not value for value in classes):
+            raise ValueError("Context classes must align with soma coordinates")
+        if context.get("classCounts") != dict(Counter(classes)):
+            raise ValueError("Context class counts differ from context contents")
+        if context.get("content_sha256") != context_sha256(points, classes):
+            raise ValueError("Context content fingerprint differs")
     sources = payload["source_sha256"]
     if verify_sources:
         for relative, expected in sources.items():

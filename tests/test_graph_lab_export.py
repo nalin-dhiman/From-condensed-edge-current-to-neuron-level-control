@@ -1,5 +1,6 @@
 """Check browser graph data independently against the complete CNS matrix."""
 import importlib.util
+from collections import Counter
 import json
 from pathlib import Path
 import subprocess
@@ -31,6 +32,21 @@ class SnapshotChecks(unittest.TestCase):
                                 cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("verified", result.stdout)
+
+    def test_context_color_metadata_integrity_and_coordinate_only_compatibility(self):
+        payload = json.loads(EXPORT.SNAPSHOT.read_text())
+        # A valid but misplaced class is caught even if its frequency is unchanged.
+        context = payload["context"]
+        other = next(i for i, value in enumerate(context["classes"])
+                     if value != context["classes"][0])
+        context["classes"][0], context["classes"][other] = (
+            context["classes"][other], context["classes"][0])
+        with self.assertRaisesRegex(ValueError, "Context content fingerprint"):
+            EXPORT.validate_snapshot(payload, verify_sources=False)
+        payload = json.loads(EXPORT.SNAPSHOT.read_text())
+        for field in ("classes", "classCounts", "content_sha256"):
+            payload["context"].pop(field)
+        EXPORT.validate_snapshot(payload, verify_sources=False)
 
 
 try:
@@ -120,12 +136,18 @@ class MatrixChecks(unittest.TestCase):
                 self.assertEqual(node["position"], expected)
                 missing += expected is None
         self.assertGreater(missing, 0, "At least one selected coordinate-free neuron must remain")
-        located = [(body, json.loads(raw)) for body, raw in
-                   zip(self.ids, self.nodes.soma_location) if raw is not None]
+        located = [(body, json.loads(raw), EXPORT.text(neuron_class) or "unknown")
+                   for body, raw, neuron_class in
+                   zip(self.ids, self.nodes.soma_location, self.nodes.superclass) if raw is not None]
         import hashlib
         located.sort(key=lambda pair: hashlib.sha256(pair[0].encode()).digest())
+        selected = located[:EXPORT.CONTEXT_POINTS]
         self.assertEqual(self.payload["context"]["points"],
-                         [point for _, point in located[:EXPORT.CONTEXT_POINTS]])
+                         [point for _, point, _ in selected])
+        self.assertEqual(self.payload["context"]["classes"],
+                         [neuron_class for _, _, neuron_class in selected])
+        self.assertEqual(self.payload["context"]["classCounts"],
+                         dict(Counter(neuron_class for _, _, neuron_class in selected)))
         self.assertEqual(self.payload["context"]["totalLocated"], len(located))
 
 

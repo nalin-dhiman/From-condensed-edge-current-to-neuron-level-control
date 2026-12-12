@@ -68,6 +68,113 @@ def color_legend(page):
     )
 
 
+def appearance(page):
+    return page.evaluate("window.GraphLab.exportScenario().view.appearance")
+
+
+def set_color(page, selector, value):
+    # Native color pickers are platform UI; exercise the actual input events.
+    page.locator(selector).first.evaluate("(input, color) => { input.value = color; input.dispatchEvent(new Event('input', {bubbles: true})); input.dispatchEvent(new Event('change', {bubbles: true})); }", value)
+
+
+def canvas_pixels(page):
+    return page.evaluate("async () => { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); return document.querySelector('#graph-canvas').toDataURL(); }")
+
+
+def assert_appearance_controls(page):
+    """The controls change rendered pixels while retaining the scientific model."""
+    saved = page.evaluate("window.GraphLab.exportScenario()")
+    before_result, before_settings = result(page), state(page)["settings"]
+    assert page.locator("#graph-appearance").is_hidden()
+    page.click("#graph-appearance-toggle")
+    assert page.locator("#graph-appearance").is_visible()
+    page.keyboard.press("Escape")
+    assert page.locator("#graph-appearance").is_hidden()
+    page.click("#graph-appearance-toggle")
+    page.click("#graph-appearance-close")
+    assert page.locator("#graph-appearance").is_hidden()
+    page.click("#graph-appearance-toggle")
+    assert page.locator("#graph-neurons-visible").is_checked()
+    assert page.locator("#graph-context-visible").is_checked()
+    assert page.locator("#graph-edges-visible").is_checked()
+
+    context_rows = page.locator("#graph-context-legend .graph-color-key").evaluate_all(
+        "keys => keys.map(key => ({category: key.dataset.category, color: key.dataset.color, count: Number(key.dataset.count)}))"
+    )
+    assert len(context_rows) > 1
+    assert sum(row["count"] for row in context_rows) == 4000
+    assert len({row["category"] for row in context_rows}) == len(context_rows)
+
+    # The quick actions operate across every layer, without requiring users to
+    # configure separate foreground, context, and connection controls first.
+    for selector in ["#graph-neurons-visible", "#graph-context-visible", "#graph-edges-visible"]:
+        page.locator(selector).uncheck()
+    page.click("#graph-show-all")
+    assert all(appearance(page)[key] for key in ["neuronsVisible", "contextVisible", "edgesVisible"])
+    set_color(page, "#graph-all-color", "#466aac")
+    page.click("#graph-color-all")
+    assert page.input_value("#graph-color-mode") == "single"
+    assert appearance(page)["contextMode"] == "single"
+    assert all(appearance(page)[key] == "#466aac" for key in ["neuronColor", "contextColor", "edgeColor"])
+    before_frame = canvas_pixels(page)
+    page.click("#graph-fit-context")
+    assert page.evaluate("window.GraphLab.exportScenario().view.frameContext") is True
+    assert canvas_pixels(page) != before_frame
+    assert result(page) == before_result
+    assert state(page)["settings"] == before_settings
+    page.evaluate("scenario => window.GraphLab.importScenario(scenario)", saved)
+
+    # Dimming and hiding each visible layer must produce an actual image change.
+    for selector, operation in [
+        ("#graph-node-opacity", lambda: page.locator("#graph-node-opacity").fill("20")),
+        ("#graph-neurons-visible", lambda: page.locator("#graph-neurons-visible").uncheck()),
+        ("#graph-context-opacity", lambda: page.locator("#graph-context-opacity").fill("10")),
+        ("#graph-context-visible", lambda: page.locator("#graph-context-visible").uncheck()),
+        ("#graph-edge-opacity", lambda: page.locator("#graph-edge-opacity").fill("90")),
+        ("#graph-edges-visible", lambda: page.locator("#graph-edges-visible").uncheck()),
+        ("#graph-background", lambda: set_color(page, "#graph-background", "#edf2f3")),
+    ]:
+        before_pixels = canvas_pixels(page)
+        operation()
+        assert canvas_pixels(page) != before_pixels, selector
+        assert result(page) == before_result, selector
+        assert state(page)["settings"] == before_settings, selector
+        page.evaluate("scenario => window.GraphLab.importScenario(scenario)", saved)
+
+    # A global color reaches all modeled bodies; per-class colors also apply to
+    # the context class, with independent layer opacity and marker size.
+    set_color(page, "#graph-neuron-color", "#ad2463")
+    assert page.input_value("#graph-color-mode") == "single"
+    assert appearance(page)["neuronColor"] == "#ad2463"
+    page.select_option("#graph-color-mode", "class")
+    first_key = page.locator("#graph-color-legend .graph-color-key").first
+    category = first_key.get_attribute("data-category")
+    set_color(page, "#graph-color-legend .graph-color-key input", "#442c8b")
+    assert appearance(page)["palette"]["class"][category] == "#442c8b"
+    assert next(row for row in color_legend(page) if row["category"] == category)["color"] == "#442c8b"
+    context_matching = page.locator("#graph-context-legend .graph-color-key").evaluate_all(
+        "(keys, category) => keys.filter(key => key.dataset.category === category).map(key => key.dataset.color)", category
+    )
+    assert all(color == "#442c8b" for color in context_matching)
+    page.select_option("#graph-context-mode", "single")
+    set_color(page, "#graph-context-color", "#28646b")
+    set_color(page, "#graph-edge-color", "#344f85")
+    for selector, value in [("#graph-context-size", "200"), ("#graph-edge-width", "175"), ("#graph-contrast", "145")]:
+        page.locator(selector).fill(value)
+    assert result(page) == before_result
+    assert state(page)["settings"] == before_settings
+    modified = page.evaluate("window.GraphLab.exportScenario()")
+    assert modified["view"]["appearance"] != saved["view"]["appearance"]
+    page.click("#graph-appearance-reset")
+    assert appearance(page) == saved["view"]["appearance"]
+    page.evaluate("scenario => window.GraphLab.importScenario(scenario)", modified)
+    assert appearance(page) == modified["view"]["appearance"]
+    assert result(page) == before_result
+    page.evaluate("scenario => window.GraphLab.importScenario(scenario)", saved)
+    page.click("#graph-appearance-toggle")
+    assert page.locator("#graph-appearance").is_hidden()
+
+
 def assert_color_controls(page):
     """Display choices preserve computation, and legend counts describe the graph."""
     snapshot = state(page)
@@ -75,7 +182,7 @@ def assert_color_controls(page):
     before_result, before_settings = snapshot["result"], snapshot["settings"]
     class_counts = Counter(node.get("superclass") or "unknown" for node in nodes)
     type_counts = Counter(node.get("type") or "Untyped" for node in nodes)
-    for mode in ["class", "type", "single"]:
+    for mode in ["class", "type", "type-all", "single"]:
         page.select_option("#graph-color-mode", mode)
         rows = color_legend(page)
         assert rows, mode
@@ -98,12 +205,15 @@ def assert_color_controls(page):
             for node in [nodes[0], nodes[-1]]:
                 select_node(page, node_id(node))
                 assert color_legend(page) == rows
+        elif mode == "type-all":
+            all_type_counts = Counter(node.get("type") or "__untyped" for node in nodes)
+            assert {row["category"]: row["count"] for row in rows} == dict(all_type_counts)
         else:
             assert len(rows) == 1
         assert result(page) == before_result, mode
         assert state(page)["settings"] == before_settings, mode
     page.select_option("#graph-color-mode", "class")
-    for size in ["75", "175", "110"]:
+    for size in ["25", "175", "80"]:
         page.locator("#graph-node-size").fill(size)
         assert page.input_value("#graph-node-size") == size
         assert result(page) == before_result
@@ -122,7 +232,8 @@ def run_checks(page, base, screenshots=None):
     assert canvas.bounding_box()["height"] >= 300
     assert_finite_result(page)
     assert page.input_value("#graph-color-mode") == "class"
-    assert page.input_value("#graph-node-size") == "110"
+    assert page.input_value("#graph-node-size") == "80"
+    assert_appearance_controls(page)
 
     # Every actual-connectome preset has a populated network and a finite result.
     preset_ids = [option.get_attribute("value") for option in page.locator("#graph-preset option").all()]
@@ -223,6 +334,12 @@ def run_checks(page, base, screenshots=None):
     page.click("#graph-edge-apply")
     page.select_option("#graph-color-mode", "type")
     page.locator("#graph-node-size").fill("145")
+    page.click("#graph-appearance-toggle")
+    page.locator("#graph-node-opacity").fill("85")
+    page.locator("#graph-context-opacity").fill("75")
+    page.locator("#graph-edge-opacity").fill("70")
+    set_color(page, "#graph-background", "#f4f7f8")
+    set_color(page, "#graph-color-legend .graph-color-key input", "#975623")
     saved = page.evaluate("window.GraphLab.exportScenario()")
     assert saved["view"]["colorMode"] == "type"
     assert saved["view"]["nodeScale"] == 145
@@ -236,6 +353,7 @@ def run_checks(page, base, screenshots=None):
         assert exported["settings"] == saved["settings"]
         assert exported["view"]["colorMode"] == saved["view"]["colorMode"]
         assert exported["view"]["nodeScale"] == saved["view"]["nodeScale"]
+        assert exported["view"]["appearance"] == saved["view"]["appearance"]
         page.select_option("#graph-color-mode", "single")
         page.locator("#graph-node-size").fill("75")
         page.click("#graph-reset")
@@ -244,16 +362,22 @@ def run_checks(page, base, screenshots=None):
         assert result(page) == saved_result
         assert page.input_value("#graph-color-mode") == "type"
         assert page.input_value("#graph-node-size") == "145"
+        assert appearance(page) == saved["view"]["appearance"]
 
     # Earlier scenarios have no color/size fields and remain loadable with clear defaults.
     old_scenario = json.loads(json.dumps(saved))
     del old_scenario["view"]["colorMode"]
     del old_scenario["view"]["nodeScale"]
+    del old_scenario["view"]["appearance"]
     page.evaluate("scenario => window.GraphLab.importScenario(scenario)", old_scenario)
     assert result(page) == saved_result
     assert state(page)["settings"] == saved["settings"]
     assert page.input_value("#graph-color-mode") == "class"
-    assert page.input_value("#graph-node-size") == "110"
+    assert page.input_value("#graph-node-size") == "80"
+    assert appearance(page)["nodeOpacity"] == 100
+    assert appearance(page)["contextOpacity"] == 65
+    assert appearance(page)["edgeOpacity"] == 40
+    assert appearance(page)["palette"] == {"class": {}, "type": {}}
     page.evaluate("scenario => window.GraphLab.importScenario(scenario)", saved)
 
     # Invalid imports must be rejected before they replace any active model,
@@ -278,14 +402,23 @@ def run_checks(page, base, screenshots=None):
     wrong_graph_fingerprint = json.loads(json.dumps(saved))
     wrong_graph_fingerprint["dataset_sha256"] = "0"
     invalid_imports.append(wrong_graph_fingerprint)
+    for key, value in [("nodeOpacity", 101), ("contextVisible", "yes"), ("edgeColor", "invalid"), ("contrast", 0)]:
+        invalid = json.loads(json.dumps(saved))
+        invalid["view"]["appearance"][key] = value
+        invalid_imports.append(invalid)
+    invalid_palette = json.loads(json.dumps(saved))
+    invalid_palette["view"]["appearance"]["palette"]["class"]["visual_projection"] = "#oops"
+    invalid_imports.append(invalid_palette)
     stable_state = state(page)
     stable_controls = {selector: page.input_value(selector)
-                       for selector in ["#graph-preset", "#graph-rule", "#graph-horizon", "#graph-threshold", "#graph-view", "#graph-color-mode", "#graph-node-size"]}
+                       for selector in ["#graph-preset", "#graph-rule", "#graph-horizon", "#graph-threshold", "#graph-view", "#graph-color-mode", "#graph-node-size", "#graph-node-opacity", "#graph-context-opacity", "#graph-edge-opacity", "#graph-background"]}
     for invalid in invalid_imports:
         rejected = page.evaluate("scenario => { try { window.GraphLab.importScenario(scenario); return false; } catch (error) { return typeof error.message === 'string' && error.message.length > 0; } }", invalid)
         assert rejected, invalid.get("settings")
         assert state(page) == stable_state
         assert {selector: page.input_value(selector) for selector in stable_controls} == stable_controls
+        assert appearance(page) == saved["view"]["appearance"]
+    page.click("#graph-appearance-toggle")
 
     # A valid source with no direct target connection has zero one-step access.
     # The software must show an undefined relative loss cleanly and stop sampling.
@@ -344,11 +477,14 @@ def run_checks(page, base, screenshots=None):
         page.screenshot(path=str(screenshots / "preview.png"), clip={"x": 0, "y": 0, "width": 1440, "height": 980})
     for width in [390, 720, 1024]:
         page.set_viewport_size({"width": width, "height": 844})
+        page.click("#graph-appearance-toggle")
+        page.locator("#graph-context-legend").evaluate("legend => { for (let parent = legend.parentElement; parent; parent = parent.parentElement) if (parent.tagName === 'DETAILS') parent.open = true; }")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         assert canvas.bounding_box()["width"] > 250, width
-        for selector in ["#graph-preset", "#graph-search", "#graph-source", "#graph-target", "#graph-block", "#graph-color-mode", "#graph-node-size", "#graph-color-legend"]:
+        for selector in ["#graph-preset", "#graph-search", "#graph-source", "#graph-target", "#graph-block", "#graph-color-mode", "#graph-node-size", "#graph-color-legend", "#graph-appearance", "#graph-context-legend", "#graph-node-opacity", "#graph-context-opacity", "#graph-edge-opacity", "#graph-contrast", "#graph-background"]:
             box = page.locator(selector).bounding_box()
             assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 1, (width, selector, box)
+        page.click("#graph-appearance-toggle")
     if screenshots:
         page.set_viewport_size({"width": 390, "height": 844})
         page.screenshot(path=str(screenshots / "graph-mobile.png"), full_page=True)
@@ -379,13 +515,14 @@ def main():
             offline.wait_for_function("window.GraphLab && window.GraphLab.getState().result")
             assert offline.locator("#tab-connectome").get_attribute("aria-selected") == "true"
             assert len(state(offline)["dataset"]["nodes"]) >= 20
+            assert_appearance_controls(offline)
             assert_color_controls(offline)
             offline.locator("#graph-horizon").fill("20")
             assert_finite_result(offline)
             browser.close()
         assert not errors, errors
         assert not failures, failures
-        print(json.dumps({"passed": True, "graph_presets": 3, "widths": [390, 720, 1024, 1440], "scenario_roundtrip": True, "offline": True, "browser_errors": errors, "failed_requests": failures}, indent=2))
+        print(json.dumps({"passed": True, "graph_presets": 3, "widths": [390, 720, 1024, 1440], "scenario_roundtrip": True, "appearance_controls": True, "offline": True, "browser_errors": errors, "failed_requests": failures}, indent=2))
     finally:
         server.shutdown()
         server.server_close()
