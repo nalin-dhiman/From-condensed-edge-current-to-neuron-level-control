@@ -2,6 +2,10 @@
 
 Live site: <https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/>
 
+The workspace uses a single teal accent, flat surfaces, and compact controls.
+Definitions and model notes are available in expandable help panels. The
+archived 3D map retains its original class colors inside the viewer.
+
 The repository README links directly to these views:
 
 - **Results:** 13 precomputed graph/source/target/normalization conditions, candidate ranks, exact selected effects, sampling intervals, endpoint distributions, local-strength comparisons, and downloadable full tables.
