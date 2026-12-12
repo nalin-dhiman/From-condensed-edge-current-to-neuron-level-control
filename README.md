@@ -6,7 +6,9 @@ The workspace uses a single teal accent, flat surfaces, and compact controls.
 Definitions and model notes are available in expandable help panels. The
 archived 3D map retains its original class colors inside the viewer.
 
-The repository README links directly to these views:
+The graph workspace opens first. The repository README links to these views:
+
+- **Connectome:** three actual CNS neighborhoods, each with 220 bodies and all induced synaptic edges. Rotate the 3D topology, inspect soma positions, edit existing edge weights, choose source/target sets, block outputs, run exact local calculations, screen 12 high-current bodies, animate conditional successful routes, and export/import reproducible scenarios.
 
 - **Results:** 13 precomputed graph/source/target/normalization conditions, candidate ranks, exact selected effects, sampling intervals, endpoint distributions, local-strength comparisons, and downloadable full tables.
 - **Compare:** six selected bodies across graph choices. The default comparison holds 46,291 source bodies and 15 target bodies fixed. A separate view exposes the native source sets of all 13 conditions.
@@ -90,3 +92,70 @@ requested. Changing any model input clears the previous sampled result.
 
 No external fonts, analytics, third-party JavaScript, account, or server-side
 computation is needed. The archived HTML embeds its original Plotly library.
+
+
+## Live connectome subgraphs
+
+`graphs.json` contains three induced neighborhoods: LC4 visuomotor (15,386
+connections), featured neurons (4,095), and CNS interception (8,050). Each has
+220 bodies. All LC4 source bodies and the four DNp02/DNp11 target bodies are
+retained in the LC4 preset. The other presets use the fixed 15 target bodies.
+Partner selection uses deterministic total contacts to each anchor set;
+all induced edges, including weak ones, are retained in the exported graph.
+The drawing limit renders the highest successful-route currents plus local
+connections to the selected body. It changes no calculation. The separate
+minimum-synapse threshold changes the model and triggers a rerun.
+
+Graph export and independent verification against the full CNS sparse matrix:
+
+```sh
+python scripts/export_graph_lab.py
+python scripts/export_graph_lab.py --check
+python -m unittest discover -s tests -p 'test_graph_lab_export.py' -v
+node --test tests/test_graph_engine.cjs
+python tests/graph_lab_browser.py --site-dir _site
+```
+
+Regeneration and full-matrix tests require the scientific packages in the
+computational release. Snapshot/source-hash verification and site assembly
+use only the Python standard library. No full graph is downloaded by the
+browser. Each dataset records source hashes, selection rules, original soma
+coordinates or explicit missing positions, and full CNS neuronal in/out sums.
+A 4,000-point deterministic soma sample provides visual context in soma mode.
+It does not enter the model. Topology coordinates are schematic. Unlocated
+bodies remain in calculations and appear in a separate side group in soma mode.
+Connections are graph edges between bodies, not traced neurite geometries.
+
+The default live rule divides each retained outgoing weight by the source
+body's full CNS neuronal output sum. Outputs leaving the selected subgraph,
+including weight removed by a threshold, count as failure. This CNS neuronal
+sum differs from the unresolved/non-neuronal export budgets used in some saved
+analysis conditions. Choosing “Normalize inside” instead divides by the
+eligible subgraph row sum. Such local normalization can greatly increase access.
+
+For an existing edge edited from `w` to `w_new`, the default denominator is
+`CNS_out_strength + sum(w_new - w)` for that source body, keeping its omitted
+external weight fixed. All weights are finite nonnegative integers; zero
+removes an edge. The unblocked and blocked access metrics both use current
+edge edits. Relative block loss compares those two values. When weights are
+edited, the status line also reports exact access under the original weights,
+with the current sources, targets, threshold, horizon and output rule.
+
+A source set is uniform and excludes targets. Targets absorb immediately.
+Multiple output blocks terminate departures and do not redistribute probability.
+Exact recurrences calculate access and first-target probabilities up to 100
+transitions. Forward/backward recurrences calculate expected visits and edge
+traversals among successful routes. These currents can exceed one under
+recurrence and are not individual output-block effects. The optional screen
+calculates exact additional block losses for 12 high-current candidate bodies;
+it is an exploratory subset, not an exhaustive whole-CNS ranking.
+
+Animations use 24 paths sampled conditional on success, with seed 20261212.
+They demonstrate successful routes; their frequency is not a success-rate
+estimate. Reduced-motion preferences disable animation. The scenario JSON
+includes graph release/source hashes and an exact neighborhood fingerprint,
+body IDs, threshold, output rule, horizon,
+blocks, edited edges, camera settings and exact summary results. Imported
+results are recomputed rather than trusted. Editing never changes repository
+data. PNG export captures the graph view. The standalone HTML includes both
+current graph data and the graph engine and works offline.
