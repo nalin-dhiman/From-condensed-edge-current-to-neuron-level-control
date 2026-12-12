@@ -8,6 +8,7 @@ import http.server
 import json
 import tempfile
 import threading
+from collections import Counter
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -61,6 +62,54 @@ def assert_finite_result(page):
     assert "Infinity" not in page.locator("#graph-metrics").inner_text()
 
 
+def color_legend(page):
+    return page.locator("#graph-color-legend .graph-color-key").evaluate_all(
+        "keys => keys.map(key => ({category: key.dataset.category, color: key.dataset.color, count: Number(key.dataset.count)}))"
+    )
+
+
+def assert_color_controls(page):
+    """Display choices preserve computation, and legend counts describe the graph."""
+    snapshot = state(page)
+    nodes = snapshot["dataset"]["nodes"]
+    before_result, before_settings = snapshot["result"], snapshot["settings"]
+    class_counts = Counter(node.get("superclass") or "unknown" for node in nodes)
+    type_counts = Counter(node.get("type") or "Untyped" for node in nodes)
+    for mode in ["class", "type", "single"]:
+        page.select_option("#graph-color-mode", mode)
+        rows = color_legend(page)
+        assert rows, mode
+        assert all(row["color"] and row["count"] > 0 for row in rows), rows
+        assert sum(row["count"] for row in rows) == len(nodes), mode
+        assert len({row["category"] for row in rows}) == len(rows), mode
+        if mode == "class":
+            assert {row["category"]: row["count"] for row in rows} == dict(class_counts)
+            assert len({row["color"] for row in rows}) == len(rows)
+        elif mode == "type":
+            assert len(rows) <= 9
+            named = [row for row in rows if row["category"] != "Other types"]
+            assert len(named) <= 8
+            for row in named:
+                assert type_counts[row["category"]] == row["count"], row
+            grouped = next((row for row in rows if row["category"] == "Other types"), None)
+            if grouped:
+                assert grouped["count"] == len(nodes) - sum(row["count"] for row in named)
+            # Focusing a different body must not silently recolor the type groups.
+            for node in [nodes[0], nodes[-1]]:
+                select_node(page, node_id(node))
+                assert color_legend(page) == rows
+        else:
+            assert len(rows) == 1
+        assert result(page) == before_result, mode
+        assert state(page)["settings"] == before_settings, mode
+    page.select_option("#graph-color-mode", "class")
+    for size in ["75", "175", "110"]:
+        page.locator("#graph-node-size").fill(size)
+        assert page.input_value("#graph-node-size") == size
+        assert result(page) == before_result
+        assert state(page)["settings"] == before_settings
+
+
 def run_checks(page, base, screenshots=None):
     page.goto(base)
     page.wait_for_function("window.GraphLab && window.GraphLab.getState().result")
@@ -72,6 +121,8 @@ def run_checks(page, base, screenshots=None):
     assert canvas.bounding_box()["width"] >= 500
     assert canvas.bounding_box()["height"] >= 300
     assert_finite_result(page)
+    assert page.input_value("#graph-color-mode") == "class"
+    assert page.input_value("#graph-node-size") == "110"
 
     # Every actual-connectome preset has a populated network and a finite result.
     preset_ids = [option.get_attribute("value") for option in page.locator("#graph-preset option").all()]
@@ -82,6 +133,7 @@ def run_checks(page, base, screenshots=None):
         assert len(snapshot["dataset"]["nodes"]) >= 20, preset
         assert len(snapshot["dataset"]["edges"]) >= 20, preset
         assert_finite_result(page)
+        assert_color_controls(page)
     page.select_option("#graph-preset", preset_ids[0])
     page.click("#graph-reset")
 
@@ -169,7 +221,11 @@ def run_checks(page, base, screenshots=None):
     old_weight = float(page.input_value("#graph-edge-weight"))
     page.fill("#graph-edge-weight", str(max(1, old_weight * 2)))
     page.click("#graph-edge-apply")
+    page.select_option("#graph-color-mode", "type")
+    page.locator("#graph-node-size").fill("145")
     saved = page.evaluate("window.GraphLab.exportScenario()")
+    assert saved["view"]["colorMode"] == "type"
+    assert saved["view"]["nodeScale"] == 145
     saved_result = result(page)
     with page.expect_download() as downloaded:
         page.click("#graph-export")
@@ -178,10 +234,27 @@ def run_checks(page, base, screenshots=None):
         downloaded.value.save_as(path)
         exported = json.loads(path.read_text())
         assert exported["settings"] == saved["settings"]
+        assert exported["view"]["colorMode"] == saved["view"]["colorMode"]
+        assert exported["view"]["nodeScale"] == saved["view"]["nodeScale"]
+        page.select_option("#graph-color-mode", "single")
+        page.locator("#graph-node-size").fill("75")
         page.click("#graph-reset")
         page.set_input_files("#graph-import", str(path))
         page.wait_for_function("expected => JSON.stringify(window.GraphLab.exportScenario().settings) === JSON.stringify(expected)", arg=saved["settings"])
         assert result(page) == saved_result
+        assert page.input_value("#graph-color-mode") == "type"
+        assert page.input_value("#graph-node-size") == "145"
+
+    # Earlier scenarios have no color/size fields and remain loadable with clear defaults.
+    old_scenario = json.loads(json.dumps(saved))
+    del old_scenario["view"]["colorMode"]
+    del old_scenario["view"]["nodeScale"]
+    page.evaluate("scenario => window.GraphLab.importScenario(scenario)", old_scenario)
+    assert result(page) == saved_result
+    assert state(page)["settings"] == saved["settings"]
+    assert page.input_value("#graph-color-mode") == "class"
+    assert page.input_value("#graph-node-size") == "110"
+    page.evaluate("scenario => window.GraphLab.importScenario(scenario)", saved)
 
     # Invalid imports must be rejected before they replace any active model,
     # result, selection, or visible control value.
@@ -207,7 +280,7 @@ def run_checks(page, base, screenshots=None):
     invalid_imports.append(wrong_graph_fingerprint)
     stable_state = state(page)
     stable_controls = {selector: page.input_value(selector)
-                       for selector in ["#graph-preset", "#graph-rule", "#graph-horizon", "#graph-threshold", "#graph-view"]}
+                       for selector in ["#graph-preset", "#graph-rule", "#graph-horizon", "#graph-threshold", "#graph-view", "#graph-color-mode", "#graph-node-size"]}
     for invalid in invalid_imports:
         rejected = page.evaluate("scenario => { try { window.GraphLab.importScenario(scenario); return false; } catch (error) { return typeof error.message === 'string' && error.message.length > 0; } }", invalid)
         assert rejected, invalid.get("settings")
@@ -273,7 +346,7 @@ def run_checks(page, base, screenshots=None):
         page.set_viewport_size({"width": width, "height": 844})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
         assert canvas.bounding_box()["width"] > 250, width
-        for selector in ["#graph-preset", "#graph-search", "#graph-source", "#graph-target", "#graph-block"]:
+        for selector in ["#graph-preset", "#graph-search", "#graph-source", "#graph-target", "#graph-block", "#graph-color-mode", "#graph-node-size", "#graph-color-legend"]:
             box = page.locator(selector).bounding_box()
             assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 1, (width, selector, box)
     if screenshots:
@@ -306,6 +379,7 @@ def main():
             offline.wait_for_function("window.GraphLab && window.GraphLab.getState().result")
             assert offline.locator("#tab-connectome").get_attribute("aria-selected") == "true"
             assert len(state(offline)["dataset"]["nodes"]) >= 20
+            assert_color_controls(offline)
             offline.locator("#graph-horizon").fill("20")
             assert_finite_result(offline)
             browser.close()

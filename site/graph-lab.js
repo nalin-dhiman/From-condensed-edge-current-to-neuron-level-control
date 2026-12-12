@@ -10,7 +10,38 @@
   const camera={yaw:.32,pitch:-.16,zoom:1.3,panX:0,panY:0};
   let graphs,dataset,model,settings,result,selectedNode,selectedEdge=null,positions=[],projected=[],drawnEdges=[],edgeMap=new Map(),nodeMap=new Map();
   let width=700,height=500,view="somata",density=450,labels=false,spin=false,tick=null,paths=null,pathStart=0,hover=null,pointer=null,screenResults=null,baseOriginal=null;
-  let statusOverride="",layoutCache=new Map(),coverage=[];
+  let statusOverride="",layoutCache=new Map(),coverage=[],colorMode="class",nodeScale=110,typeColors=new Map();
+  // Category color is independent of source, target, selection and block roles.
+  const classPalette={
+    visual_projection:["Visual projection","#0072b2"],
+    cb_intrinsic:["Central brain intrinsic","#87539b"],
+    descending_neuron:["Descending","#ce5a00"],
+    ol_intrinsic:["Optic lobe intrinsic","#00866c"],
+    visual_centrifugal:["Visual centrifugal","#997000"],
+    ascending_neuron:["Ascending","#ba3e72"],
+    vnc_motor:["VNC motor","#657600"],
+    vnc_intrinsic:["VNC intrinsic","#4e626e"],
+    vnc_efferent:["VNC efferent","#5953ad"]
+  };
+  const typePalette=["#0072b2","#ce5a00","#87539b","#00866c","#ba3e72","#997000","#5953ad","#657600"];
+  function prepareTypeColors(){
+    const counts=new Map();for(const n of dataset.nodes)if(n.type)counts.set(n.type,(counts.get(n.type)||0)+1);
+    const priority=[...dataset.focus,...dataset.defaultTargets].map(id=>dataset.nodes[nodeMap.get(id)]?.type).filter(Boolean);
+    const ranked=[...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([type])=>type);
+    // Fixed for the neighborhood: inspecting a different body never recolors it.
+    typeColors=new Map([...new Set([...priority,...ranked])].slice(0,8).map((type,i)=>[type,typePalette[i]]));
+  }
+  function nodeColor(node){
+    if(colorMode==="single")return {key:"all",label:"All neurons",color:accent()};
+    if(colorMode==="type")return typeColors.has(node.type)?{key:node.type,label:node.type,color:typeColors.get(node.type)}:{key:"other",label:"Other types",color:"#687780"};
+    const entry=classPalette[node.superclass];return {key:node.superclass||"unclassified",label:entry?.[0]||node.superclass?.replaceAll("_"," ")||"Unclassified",color:entry?.[1]||"#687780"};
+  }
+  function renderColorLegend(){
+    const groups=new Map();for(const node of dataset.nodes){const item=nodeColor(node);if(!groups.has(item.key))groups.set(item.key,{...item,count:0});groups.get(item.key).count++;}
+    const title=colorMode==="class"?"Neuron class":colorMode==="type"?"Cell type":"Uniform color";
+    el("graph-color-legend").setAttribute("aria-label",title+" color legend");
+    el("graph-color-legend").innerHTML=`<strong>${title}</strong>`+[...groups.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)).map(item=>`<span class="graph-color-key" role="listitem" data-category="${esc(item.key==="other"?"Other types":item.key)}" data-color="${item.color}" data-count="${item.count}"><i style="background:${item.color}"></i>${esc(item.label)}<small>${item.count}</small></span>`).join("");
+  }
   const accent=()=>getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
   function notify(text){statusOverride=text;el("graph-status").textContent=text;}
   function defaults(data){return {sources:[...data.defaultSources],targets:[...data.defaultTargets],blocked:[],rule:"budget",horizon:50,minSynapses:1,edgeOverrides:{}};}
@@ -54,8 +85,7 @@
   function draw(now=performance.now()){
     ctx.clearRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);if(!dataset||!positions.length)return;
     const color=accent(),sourceSet=new Set(settings.sources),targetSet=new Set(settings.targets),blockedSet=new Set(settings.blocked),focus=selectedNode,nodeStats=new Map((result?.nodeCurrent||[]).map(n=>[n.id,n]));
-    projected=positions.map(project);const active=focus?new Set([focus]):null;
-    if(active)for(const edge of drawnEdges)if(edge.source===focus||edge.target===focus){active.add(edge.source);active.add(edge.target);}
+    projected=positions.map(project);
     if(view==="somata"){
       ctx.fillStyle="#a5afb1";ctx.globalAlpha=.24;
       // A faint subset of actual soma positions gives context without affecting the graph.
@@ -73,14 +103,18 @@
       if(selected||connected||index<22){const x=a.x+(b.x-a.x)*.77,y=a.y+(b.y-a.y)*.77,angle=Math.atan2(b.y-a.y,b.x-a.x),size=selected?5:3;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-size*Math.cos(angle-.5),y-size*Math.sin(angle-.5));ctx.lineTo(x-size*Math.cos(angle+.5),y-size*Math.sin(angle+.5));ctx.closePath();ctx.fill();}
     });ctx.globalAlpha=1;
     const maxNode=Math.max(...(result?.nodeCurrent||[]).map(n=>n.conditionalSuccessfulVisits||0),.001);
-    const order=dataset.nodes.map((_,i)=>i).sort((a,b)=>projected[b].z-projected[a].z);
+    const drawPriority=i=>dataset.nodes[i].id===focus?3:blockedSet.has(dataset.nodes[i].id)?2:targetSet.has(dataset.nodes[i].id)?1:0;
+    const order=dataset.nodes.map((_,i)=>i).sort((a,b)=>drawPriority(a)-drawPriority(b)||projected[b].z-projected[a].z);
     for(const i of order){
-      const node=dataset.nodes[i],p=projected[i],stat=nodeStats.get(node.id),selected=node.id===focus,target=targetSet.has(node.id),source=sourceSet.has(node.id),blocked=blockedSet.has(node.id),radius=(2.4+4*Math.sqrt((stat?.conditionalSuccessfulVisits||0)/maxNode))*(selected?1.35:1);
-      p.radius=radius;ctx.globalAlpha=(!active||active.has(node.id)||target||source) ? .95 : .35;
-      if(selected){ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,radius+4,0,Math.PI*2);ctx.stroke();}
-      ctx.fillStyle=target?color:"#fff";ctx.strokeStyle=target||source||selected?color:"#8c9b9e";ctx.lineWidth=source||selected?1.6:1;
+      const node=dataset.nodes[i],p=projected[i],stat=nodeStats.get(node.id),selected=node.id===focus,target=targetSet.has(node.id),source=sourceSet.has(node.id),blocked=blockedSet.has(node.id),radius=(3.8+3.2*Math.sqrt((stat?.conditionalSuccessfulVisits||0)/maxNode))*(nodeScale/100)*(selected?1.2:1);
+      p.radius=radius;ctx.globalAlpha=1;
+      // A white separation halo keeps solid soma markers distinct from edges.
+      ctx.fillStyle="#fff";ctx.beginPath();if(target)ctx.rect(p.x-radius-1.5,p.y-radius-1.5,(radius+1.5)*2,(radius+1.5)*2);else ctx.arc(p.x,p.y,radius+1.5,0,Math.PI*2);ctx.fill();
+      if(source&&!target){ctx.strokeStyle="#34474d";ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,radius+2.5,0,Math.PI*2);ctx.stroke();}
+      if(selected){ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,radius+5,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#233940";ctx.lineWidth=2;ctx.stroke();}
+      ctx.fillStyle=nodeColor(node).color;ctx.strokeStyle="#34474d";ctx.lineWidth=selected||target?1.5:1;
       ctx.beginPath();if(target)ctx.rect(p.x-radius,p.y-radius,radius*2,radius*2);else ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
-      if(blocked){ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-radius-2,p.y-radius-2);ctx.lineTo(p.x+radius+2,p.y+radius+2);ctx.moveTo(p.x+radius+2,p.y-radius-2);ctx.lineTo(p.x-radius-2,p.y+radius+2);ctx.stroke();}
+      if(blocked){ctx.beginPath();ctx.moveTo(p.x-radius-2,p.y-radius-2);ctx.lineTo(p.x+radius+2,p.y+radius+2);ctx.moveTo(p.x+radius+2,p.y-radius-2);ctx.lineTo(p.x-radius-2,p.y+radius+2);ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle="#233940";ctx.lineWidth=2.3;ctx.stroke();}
       if(selected||target||labels){ctx.globalAlpha=selected||target?1:.8;ctx.font=`${selected?"600 ":""}${selected?12:10}px system-ui,sans-serif`;const text=`${node.type||node.id}${selected?" · "+node.id:""}`,textWidth=ctx.measureText(text).width;let labelX=p.x+radius+5;if(labelX+textWidth>width-3)labelX=p.x-radius-5-textWidth;labelX=Math.max(3,Math.min(width-textWidth-3,labelX));const labelY=Math.max(12,Math.min(height-4,p.y+2));ctx.fillStyle="#fff";ctx.fillRect(labelX-2,labelY-11,textWidth+4,15);ctx.fillStyle=selected?color:"#526467";ctx.fillText(text,labelX,labelY);}
     }ctx.globalAlpha=1;
     if(paths){
@@ -100,10 +134,11 @@
   }
   function syncControls(){
     el("graph-preset").value=dataset.id;el("graph-rule").value=settings.rule;el("graph-horizon").value=settings.horizon;el("graph-horizon-value").textContent=settings.horizon;el("graph-threshold").value=settings.minSynapses;el("graph-density-value").textContent=density;el("graph-density").value=density;el("graph-view").value=view;
+    el("graph-color-mode").value=colorMode;el("graph-node-size").value=nodeScale;el("graph-node-size-value").textContent=nodeScale+"%";
   }
   function renderInspector(){
     if(!dataset)return;const index=nodeMap.get(selectedNode),node=dataset.nodes[index];if(!node)return;
-    el("graph-selected").textContent=`${node.type||"Untyped"} · ${node.id}`;el("graph-selected-id").textContent=node.superclass.replaceAll("_"," ");
+    el("graph-selected").textContent=`${node.type||"Untyped"} · ${node.id}`;el("graph-selected-id").textContent=classPalette[node.superclass]?.[0]||node.superclass.replaceAll("_"," ");el("graph-selected-id").style.setProperty("--node-color",nodeColor(node).color);
     const stat=result?.nodeCurrent.find(n=>n.id===selectedNode),source=settings.sources.includes(node.id),target=settings.targets.includes(node.id),blocked=settings.blocked.includes(node.id);
     el("graph-node-detail").innerHTML=`<p class="node-instance">${esc(node.instance)}</p><div class="node-facts"><div><strong>${num(node.inStrength)}</strong><span>CNS input synapses</span></div><div><strong>${num(node.outStrength)}</strong><span>CNS output synapses</span></div><div><strong>${pct(coverage[index],1)}</strong><span>CNS output retained</span></div><div><strong>${(stat?.conditionalSuccessfulVisits||0).toFixed(3)}</strong><span>Visits / successful path</span></div></div>`;
     for(const [id,active] of [["graph-source",source],["graph-target",target],["graph-block",blocked]])el(id).setAttribute("aria-pressed",active);
@@ -148,11 +183,11 @@
     selectedNode=data.focus.find(id=>!data.defaultTargets.includes(id))||data.defaultSources[0]||data.nodes[0].id;selectedEdge=null;el("graph-search").value="";
     el("graph-neurons").innerHTML=data.nodes.map(n=>`<option value="${esc(n.type||"untyped")} · ${n.id}">${esc(n.instance)}</option>`).join("");
     el("graph-data-description").textContent=data.selection+" "+data.boundaryRule;
-    setPositions();run();resize();
+    prepareTypeColors();renderColorLegend();setPositions();run();resize();
   }
   function exportScenario(){
     if(!dataset||!result)throw Error("Choose valid sources and targets before exporting.");
-    return {schema:"connectome-graph-scenario",version:1,release:graphs.release,datasetId:dataset.id,dataset_sha256:dataset.content_sha256,source_sha256:graphs.source_sha256,settings:clone(settings),selectedNode,selectedEdge,view:{mode:view,density,camera:{...camera}},results:{scope:"exact selected CNS subgraph",baselineSuccess:result.baselineSuccess,interventionSuccess:result.interventionSuccess,relativeLoss:result.relativeLoss,absoluteLoss:result.absoluteLoss,originalWeightAccess:baseOriginal,endpoints:clone(result.endpoints)}};
+    return {schema:"connectome-graph-scenario",version:1,release:graphs.release,datasetId:dataset.id,dataset_sha256:dataset.content_sha256,source_sha256:graphs.source_sha256,settings:clone(settings),selectedNode,selectedEdge,view:{mode:view,density,colorMode,nodeScale,camera:{...camera}},results:{scope:"exact selected CNS subgraph",baselineSuccess:result.baselineSuccess,interventionSuccess:result.interventionSuccess,relativeLoss:result.relativeLoss,absoluteLoss:result.absoluteLoss,originalWeightAccess:baseOriginal,endpoints:clone(result.endpoints)}};
   }
   function importScenario(input){
     if(!input||input.schema!=="connectome-graph-scenario"||input.version!==1||input.release!==graphs.release)throw Error("Unsupported scenario format or data release.");
@@ -168,6 +203,8 @@
     // Validate the complete imported model before replacing the active scenario.
     GraphEngine.createModel(data).analyze(input.settings);
     view=["topology","somata"].includes(input.view?.mode)?input.view.mode:"topology";density=Math.min(1200,Math.max(100,Number(input.view?.density)||450));
+    colorMode=["class","type","single"].includes(input.view?.colorMode)?input.view.colorMode:"class";
+    nodeScale=Number.isFinite(input.view?.nodeScale)?Math.round(Math.max(75,Math.min(175,input.view.nodeScale))/5)*5:110;
     loadDataset(input.datasetId,input.settings);
     if(input.selectedNode&&nodeMap.has(String(input.selectedNode)))selectNode(input.selectedNode);
     if(input.selectedEdge&&edgeMap.has(input.selectedEdge))selectEdge(...input.selectedEdge.split(">"));
@@ -197,11 +234,13 @@
   el("graph-search").addEventListener("keydown",event=>{if(event.key==="Enter")el("graph-focus").click();});
   for(const [id,key] of [["graph-rule","rule"],["graph-horizon","horizon"],["graph-threshold","minSynapses"]])el(id).addEventListener("input",()=>{settings[key]=key==="rule"?el(id).value:Number(el(id).value);run();});
   el("graph-view").onchange=()=>{view=el("graph-view").value;setPositions();};
+  el("graph-color-mode").onchange=()=>{colorMode=el("graph-color-mode").value;renderColorLegend();renderInspector();draw();};
+  el("graph-node-size").oninput=()=>{nodeScale=Number(el("graph-node-size").value);el("graph-node-size-value").textContent=nodeScale+"%";draw();};
   el("graph-density").oninput=()=>{density=Number(el("graph-density").value);el("graph-density-value").textContent=density;updateDrawingEdges();draw();};
   for(const [id,role] of [["graph-source","source"],["graph-target","target"],["graph-block","block"]])el(id).onclick=()=>roleAction(role);
   for(const [id,key] of [["graph-clear-sources","sources"],["graph-clear-targets","targets"],["graph-clear-blocks","blocked"]])el(id).onclick=()=>{settings[key]=[];run();};
   el("graph-edge-apply").onclick=()=>{if(!selectedEdge)return;const weight=Number(el("graph-edge-weight").value);if(!Number.isSafeInteger(weight)||weight<0||weight>100000000)return notify("Use a whole synapse weight from 0 to 100,000,000.");settings.edgeOverrides[selectedEdge]=weight;run();};
-  el("graph-reset").onclick=()=>{view="somata";density=450;loadDataset(dataset.id);};el("graph-fit").onclick=fit;
+  el("graph-reset").onclick=()=>{view="somata";density=450;colorMode="class";nodeScale=110;loadDataset(dataset.id);};el("graph-fit").onclick=fit;
   el("graph-zoom-in").onclick=()=>{camera.zoom=Math.min(8,camera.zoom*1.2);draw();};el("graph-zoom-out").onclick=()=>{camera.zoom=Math.max(.25,camera.zoom/1.2);draw();};
   el("graph-labels").onclick=()=>{labels=!labels;el("graph-labels").setAttribute("aria-pressed",labels);draw();};
   el("graph-spin").onclick=()=>{spin=!spin;el("graph-spin").setAttribute("aria-pressed",spin);if(spin)startFrame();};
