@@ -38,12 +38,12 @@ def main():
             assert "5.373%" in page.locator("#condition-metrics").inner_text()
             assert page.locator("#ranking-chart button").count() == 12
             assert page.locator("#target-chart .bar-row").count() == 15
+            assert page.locator("#ranking-chart").bounding_box()["y"] < 400
+            assert not page.evaluate("Array.from(document.querySelectorAll('*')).some(node => getComputedStyle(node).backgroundImage.includes('gradient'))")
             if args.screenshots:
                 args.screenshots.mkdir(parents=True, exist_ok=True)
                 page.screenshot(path=str(args.screenshots / "desktop.png"), full_page=True)
-                page.set_viewport_size({"width": 1440, "height": 2100})
-                page.screenshot(path=str(args.screenshots / "preview.png"), clip={"x": 80, "y": page.locator("#explore").bounding_box()["y"], "width": 1280, "height": 950})
-                page.set_viewport_size({"width": 1440, "height": 1100})
+                page.screenshot(path=str(args.screenshots / "preview.png"), clip={"x": 0, "y": 0, "width": 1440, "height": 960})
             # Every condition must populate its metadata, ranks, targets and selected body.
             for option in page.locator("#condition option").all():
                 value = option.get_attribute("value")
