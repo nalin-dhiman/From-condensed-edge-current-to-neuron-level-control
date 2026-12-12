@@ -33,8 +33,10 @@ def main():
     run(sys.executable, "scripts/build_explorer.py", "--check", "--site-dir", str(destination))
     run(sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_explorer_export.py", "-v")
     run("node", "--test", "tests/test_route_toy.cjs")
+    run("node", "--test", "tests/test_graph_engine.cjs")
     if args.browser_check:
         run(sys.executable, "tests/explorer_browser_smoke.py", "--site-dir", str(destination))
+        run(sys.executable, "tests/graph_lab_browser.py", "--site-dir", str(destination))
     if not args.push:
         print("Verified site prepared in _site/. Use --push to publish it.")
         return

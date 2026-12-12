@@ -1,0 +1,321 @@
+#!/usr/bin/env python3
+"""Exercise graph editing, exact reruns, and responsive/offline browser operation."""
+from __future__ import annotations
+
+import argparse
+import functools
+import http.server
+import json
+import tempfile
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def state(page):
+    return page.evaluate("window.GraphLab.getState()")
+
+
+def result(page):
+    return state(page)["result"]
+
+
+def node_id(node):
+    return str(node.get("id", node.get("bodyId")))
+
+
+def edge_ids(edge, nodes):
+    if isinstance(edge, list):
+        source, target = edge[:2]
+    else:
+        source = edge.get("source", edge.get("from"))
+        target = edge.get("target", edge.get("to"))
+    ids = {node_id(node) for node in nodes}
+
+    def resolve(value):
+        return str(value) if str(value) in ids else node_id(nodes[int(value)])
+
+    return resolve(source), resolve(target)
+
+
+def select_node(page, body):
+    page.evaluate("body => window.GraphLab.selectNode(body)", body)
+
+
+def select_edge(page, source, target):
+    page.evaluate("ids => window.GraphLab.selectEdge(...ids)", [source, target])
+
+
+def assert_finite_result(page):
+    values = result(page)
+    assert 0 <= values["baselineSuccess"] <= 1
+    assert 0 <= values["interventionSuccess"] <= 1
+    assert page.evaluate("Number.isFinite(window.GraphLab.getState().result.absoluteLoss)")
+    assert "NaN" not in page.locator("#graph-metrics").inner_text()
+    assert "Infinity" not in page.locator("#graph-metrics").inner_text()
+
+
+def run_checks(page, base, screenshots=None):
+    page.goto(base)
+    page.wait_for_function("window.GraphLab && window.GraphLab.getState().result")
+    assert page.locator("#tab-connectome").get_attribute("aria-selected") == "true"
+    assert page.locator("#connectome").is_visible()
+    assert page.locator("#graph-preset option").count() >= 3
+    assert not page.evaluate("Array.from(document.querySelectorAll('*')).some(n => getComputedStyle(n).backgroundImage.includes('gradient'))")
+    canvas = page.locator("#graph-canvas")
+    assert canvas.bounding_box()["width"] >= 500
+    assert canvas.bounding_box()["height"] >= 300
+    assert_finite_result(page)
+
+    # Every actual-connectome preset has a populated network and a finite result.
+    preset_ids = [option.get_attribute("value") for option in page.locator("#graph-preset option").all()]
+    for preset in preset_ids:
+        page.select_option("#graph-preset", preset)
+        page.wait_for_function("id => window.GraphLab.getState().datasetId === id", arg=preset)
+        snapshot = state(page)
+        assert len(snapshot["dataset"]["nodes"]) >= 20, preset
+        assert len(snapshot["dataset"]["edges"]) >= 20, preset
+        assert_finite_result(page)
+    page.select_option("#graph-preset", preset_ids[0])
+    page.click("#graph-reset")
+
+    # Rendering density and camera changes must not change the mathematical graph.
+    before = result(page)
+    page.locator("#graph-density").fill("100")
+    assert result(page) == before
+    page.locator("#graph-density").fill("1200")
+    assert result(page) == before
+    page.select_option("#graph-view", "somata")
+    assert result(page) == before
+    page.select_option("#graph-view", "topology")
+    assert result(page) == before
+    original_camera = page.evaluate("window.GraphLab.exportScenario().view.camera")
+    canvas.focus()
+    page.keyboard.press("ArrowRight")
+    assert page.evaluate("window.GraphLab.exportScenario().view.camera.yaw") != original_camera["yaw"]
+    canvas.hover()
+    page.mouse.wheel(0, -150)
+    page.wait_for_timeout(40)
+    assert page.evaluate("window.GraphLab.exportScenario().view.camera.zoom") > original_camera["zoom"]
+    page.click("#graph-labels")
+    assert page.locator("#graph-labels").get_attribute("aria-pressed") == "true"
+    page.click("#graph-labels")
+    page.click("#graph-spin")
+    assert page.locator("#graph-spin").get_attribute("aria-pressed") == "true"
+    page.click("#graph-spin")
+    page.click("#graph-fit")
+    zoom_before = page.evaluate("window.GraphLab.exportScenario().view.camera.zoom")
+    page.click("#graph-zoom-in")
+    assert page.evaluate("window.GraphLab.exportScenario().view.camera.zoom") > zoom_before
+    page.click("#graph-zoom-out")
+    assert abs(page.evaluate("window.GraphLab.exportScenario().view.camera.zoom") - zoom_before) < 1e-12
+    assert result(page) == before
+    with page.expect_download() as snapshot_download:
+        page.click("#graph-snapshot")
+    with tempfile.TemporaryDirectory() as tmp:
+        snapshot_path = Path(tmp) / "graph.png"
+        snapshot_download.value.save_as(snapshot_path)
+        assert snapshot_path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+    # Exact access is monotone in the horizon, and budget access cannot exceed
+    # the row-normalized result for the same retained edges and source/target sets.
+    page.select_option("#graph-rule", "budget")
+    page.locator("#graph-horizon").fill("1")
+    one_step = result(page)["baselineSuccess"]
+    page.locator("#graph-horizon").fill("50")
+    budget_result = result(page)
+    budget = budget_result["baselineSuccess"]
+    assert budget + 1e-13 >= one_step
+    page.select_option("#graph-rule", "closed")
+    closed_result = result(page)
+    assert closed_result["baselineSuccess"] + 1e-13 >= budget
+    assert 0 <= budget_result["sourceOutputCoverage"] <= 1
+    assert closed_result["sourceOutputCoverage"] == budget_result["sourceOutputCoverage"]
+
+    # Node actions operate on actual body IDs, then run the exact model.
+    snapshot = state(page)
+    nodes = snapshot["dataset"]["nodes"]
+    first = next(node_id(node) for node in nodes if node_id(node) not in snapshot["settings"]["targets"])
+    select_node(page, first)
+    assert first in page.locator("#graph-selected").inner_text()
+    page.fill("#graph-search", first)
+    page.click("#graph-focus")
+    assert str(state(page)["selectedNode"]) == first
+    for selector in ["#graph-source", "#graph-target"]:
+        previous = state(page)["settings"]
+        page.click(selector)
+        assert state(page)["settings"] != previous, selector
+        page.click(selector)
+    page.click("#graph-target")
+    assert page.locator("#graph-block").is_disabled()
+    page.click("#graph-target")
+    assert page.locator("#graph-block").is_enabled()
+    page.click("#graph-block")
+    blocked = result(page)
+    assert blocked["interventionSuccess"] <= blocked["baselineSuccess"] + 1e-13
+    page.click("#graph-block")
+
+    # Clicking an existing edge exposes its weight, and editing it survives a
+    # downloadable, importable scenario (all browser calculations are local).
+    source, target = edge_ids(snapshot["dataset"]["edges"][0], nodes)
+    select_edge(page, source, target)
+    page.wait_for_selector("#graph-edge-weight:visible")
+    old_weight = float(page.input_value("#graph-edge-weight"))
+    page.fill("#graph-edge-weight", str(max(1, old_weight * 2)))
+    page.click("#graph-edge-apply")
+    saved = page.evaluate("window.GraphLab.exportScenario()")
+    saved_result = result(page)
+    with page.expect_download() as downloaded:
+        page.click("#graph-export")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "scenario.json"
+        downloaded.value.save_as(path)
+        exported = json.loads(path.read_text())
+        assert exported["settings"] == saved["settings"]
+        page.click("#graph-reset")
+        page.set_input_files("#graph-import", str(path))
+        page.wait_for_function("expected => JSON.stringify(window.GraphLab.exportScenario().settings) === JSON.stringify(expected)", arg=saved["settings"])
+        assert result(page) == saved_result
+
+    # Invalid imports must be rejected before they replace any active model,
+    # result, selection, or visible control value.
+    invalid_imports = []
+    missing_settings = json.loads(json.dumps(saved))
+    del missing_settings["settings"]
+    invalid_imports.append(missing_settings)
+    null_settings = json.loads(json.dumps(saved))
+    null_settings["settings"] = None
+    invalid_imports.append(null_settings)
+    incomplete_settings = json.loads(json.dumps(saved))
+    del incomplete_settings["settings"]["blocked"]
+    invalid_imports.append(incomplete_settings)
+    for key, value in [("minSynapses", 2), ("horizon", 0)]:
+        invalid = json.loads(json.dumps(saved))
+        invalid["settings"][key] = value
+        invalid_imports.append(invalid)
+    oversized_weight = json.loads(json.dumps(saved))
+    oversized_weight["settings"]["edgeOverrides"][source + ">" + target] = 100000001
+    invalid_imports.append(oversized_weight)
+    wrong_graph_fingerprint = json.loads(json.dumps(saved))
+    wrong_graph_fingerprint["dataset_sha256"] = "0"
+    invalid_imports.append(wrong_graph_fingerprint)
+    stable_state = state(page)
+    stable_controls = {selector: page.input_value(selector)
+                       for selector in ["#graph-preset", "#graph-rule", "#graph-horizon", "#graph-threshold", "#graph-view"]}
+    for invalid in invalid_imports:
+        rejected = page.evaluate("scenario => { try { window.GraphLab.importScenario(scenario); return false; } catch (error) { return typeof error.message === 'string' && error.message.length > 0; } }", invalid)
+        assert rejected, invalid.get("settings")
+        assert state(page) == stable_state
+        assert {selector: page.input_value(selector) for selector in stable_controls} == stable_controls
+
+    # A valid source with no direct target connection has zero one-step access.
+    # The software must show an undefined relative loss cleanly and stop sampling.
+    target_ids = set(saved["settings"]["targets"])
+    direct_sources = {edge_ids(edge, nodes)[0] for edge in snapshot["dataset"]["edges"]
+                      if edge_ids(edge, nodes)[1] in target_ids}
+    zero_source = next((node_id(node) for node in nodes
+                        if node_id(node) not in target_ids | direct_sources), None)
+    if zero_source:
+        zero = json.loads(json.dumps(saved))
+        zero["settings"].update(sources=[zero_source], horizon=1, blocked=[])
+        page.evaluate("scenario => window.GraphLab.importScenario(scenario)", zero)
+        assert result(page)["baselineSuccess"] == 0
+        assert result(page)["relativeLoss"] is None
+        assert page.locator("#graph-sample").is_disabled()
+        assert_finite_result(page)
+        page.evaluate("scenario => window.GraphLab.importScenario(scenario)", saved)
+
+    # Thresholding changes the model, unlike the separate visual edge limit.
+    page.select_option("#graph-threshold", "5")
+    assert_finite_result(page)
+    page.click("#graph-reset")
+    if result(page)["interventionSuccess"] > 0:
+        page.click("#graph-sample")
+        assert page.locator("#graph-stop").is_visible()
+        page.click("#graph-stop")
+        page.click("#graph-screen")
+        page.wait_for_function("document.querySelectorAll('#graph-screen-list button').length === 12")
+        assert page.locator("#graph-screen-results").is_visible()
+        screened = result(page)
+        page.locator("#graph-screen-list button").first.click()
+        assert result(page) == screened
+        assert "NaN" not in page.locator("#graph-screen-list").inner_text()
+
+    # Clearing a role set creates a recoverable edit state, not a broken app.
+    # Reassign a source and target directly in the graph inspector to recover.
+    page.click("#graph-clear-sources")
+    assert state(page)["result"] is None
+    assert "source" in page.locator("#graph-status").inner_text().lower()
+    assert page.locator("#graph-sample").is_disabled()
+    select_node(page, first)
+    page.click("#graph-source")
+    assert_finite_result(page)
+    page.click("#graph-clear-targets")
+    assert state(page)["result"] is None
+    assert "target" in page.locator("#graph-status").inner_text().lower()
+    other = next(node_id(node) for node in nodes if node_id(node) != first)
+    select_node(page, other)
+    page.click("#graph-target")
+    assert_finite_result(page)
+    page.click("#graph-reset")
+
+    if screenshots:
+        screenshots.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(screenshots / "graph-desktop.png"), full_page=True)
+        page.screenshot(path=str(screenshots / "preview.png"), clip={"x": 0, "y": 0, "width": 1440, "height": 980})
+    for width in [390, 720, 1024]:
+        page.set_viewport_size({"width": width, "height": 844})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        assert canvas.bounding_box()["width"] > 250, width
+        for selector in ["#graph-preset", "#graph-search", "#graph-source", "#graph-target", "#graph-block"]:
+            box = page.locator(selector).bounding_box()
+            assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 1, (width, selector, box)
+    if screenshots:
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.screenshot(path=str(screenshots / "graph-mobile.png"), full_page=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--site-dir", type=Path, required=True)
+    parser.add_argument("--screenshots", type=Path)
+    args = parser.parse_args()
+    directory = args.site_dir.resolve()
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietHandler, directory=str(directory)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}/"
+    errors, failures = [], []
+    try:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+            page = browser.new_page(viewport={"width": 1440, "height": 1100}, device_scale_factor=1)
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("response", lambda response: failures.append(response.url) if response.status >= 400 else None)
+            run_checks(page, base, args.screenshots)
+            offline = browser.new_page(viewport={"width": 1440, "height": 1100})
+            offline.on("pageerror", lambda error: errors.append(str(error)))
+            offline.route("http://**/*", lambda route: route.abort())
+            offline.route("https://**/*", lambda route: route.abort())
+            offline.goto((directory / "explorer-offline.html").as_uri())
+            offline.wait_for_function("window.GraphLab && window.GraphLab.getState().result")
+            assert offline.locator("#tab-connectome").get_attribute("aria-selected") == "true"
+            assert len(state(offline)["dataset"]["nodes"]) >= 20
+            offline.locator("#graph-horizon").fill("20")
+            assert_finite_result(offline)
+            browser.close()
+        assert not errors, errors
+        assert not failures, failures
+        print(json.dumps({"passed": True, "graph_presets": 3, "widths": [390, 720, 1024, 1440], "scenario_roundtrip": True, "offline": True, "browser_errors": errors, "failed_requests": failures}, indent=2))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

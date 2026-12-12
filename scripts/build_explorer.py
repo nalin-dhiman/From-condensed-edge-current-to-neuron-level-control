@@ -13,6 +13,8 @@ import hashlib
 import json
 import math
 import shutil
+import subprocess
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -139,6 +141,8 @@ def main():
     parser.add_argument("--check", action="store_true", help="Fail if the saved browser snapshot differs from the source tables")
     parser.add_argument("--site-dir", type=Path, help="Assemble a deployable site, including the original offline 3D HTML")
     args = parser.parse_args()
+    subprocess.run([sys.executable, str(ROOT / "scripts/export_graph_lab.py"), "--check"], check=True)
+    graph_payload = (ROOT / "site/graphs.json").read_text()
     data_path = ROOT / "site" / "data.json"
     payload = serialized_data()
     if args.check:
@@ -161,10 +165,14 @@ def main():
         offline = (source / "index.html").read_text()
         offline = offline.replace('<link rel="stylesheet" href="style.css">', '<style>' + (source / "style.css").read_text() + '</style>')
         offline = offline.replace('<script defer src="simulator.js"></script>', '<script>' + (source / "simulator.js").read_text() + '</script>')
+        offline = offline.replace('<script defer src="graph-engine.js"></script>', '<script>' + (source / "graph-engine.js").read_text() + '</script>')
         offline = offline.replace('<script defer src="app.js"></script>', '')
+        offline = offline.replace('<script defer src="graph-lab.js"></script>', '')
         data_script = '<script>window.EXPLORER_DATA=' + payload.strip().replace('</', '<\\/') + ';</script>'
+        graph_script = '<script>window.GRAPH_DATA=' + graph_payload.strip().replace('</', '<\\/') + ';</script>'
         app_script = '<script>' + (source / "app.js").read_text() + '</script>'
-        offline = offline.replace('</body>', data_script + app_script + '</body>')
+        graph_app_script = '<script>' + (source / "graph-lab.js").read_text() + '</script>'
+        offline = offline.replace('</body>', data_script + graph_script + app_script + graph_app_script + '</body>')
         icon = 'data:image/svg+xml;base64,' + base64.b64encode((source / 'assets/icon.svg').read_bytes()).decode()
         offline = offline.replace('assets/icon.svg', icon)
         live = 'https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/'

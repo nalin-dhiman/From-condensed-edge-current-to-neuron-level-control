@@ -34,6 +34,7 @@ def main():
             page.on("response", lambda response: failures.append(response.url) if response.status >= 400 else None)
             page.goto(base)
             page.wait_for_function("document.querySelector('#condition').disabled === false")
+            page.click("#tab-results")
             assert page.locator("#condition option").count() == 13
             assert "5.373%" in page.locator("#condition-metrics").inner_text()
             assert page.locator("#ranking-chart button").count() == 12
@@ -93,6 +94,8 @@ def main():
             # Arrow keys are usable without a pointer.
             page.focus("#tab-simulator")
             page.keyboard.press("Home")
+            assert page.locator("#tab-connectome").get_attribute("aria-selected") == "true"
+            page.click("#tab-results")
             assert page.locator("#tab-results").get_attribute("aria-selected") == "true"
             # Narrow viewports must have no document overflow in any tab.
             for width in [390, 720, 1024]:

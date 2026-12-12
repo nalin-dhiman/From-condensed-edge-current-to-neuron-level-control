@@ -9,7 +9,7 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g,c=>({"&":"&am
 let DATA, current, selected, shown=20, animation;
 
 function openTab(id, updateHash=true) {
-  if (!["results","compare","simulator"].includes(id)) return;
+  if (!["connectome","results","compare","simulator"].includes(id)) return;
   document.querySelectorAll('[role="tab"]').forEach(tab=>{const active=tab.id === "tab-"+id;tab.setAttribute("aria-selected",active);tab.tabIndex=active?0:-1;});
   document.querySelectorAll('[role="tabpanel"]').forEach(panel=>panel.hidden=panel.id!==id);
   if(id!=="simulator") stopAnimation();
@@ -189,7 +189,7 @@ $("toy-sample").addEventListener("click",()=>{
   $("toy-sample-result").textContent=`${percent(estimate,2)} reached a target · 95% Wilson CI ${percent(center-half,2)}–${percent(center+half,2)} · exact ${percent(toyExact,2)} · ${format(result.successes)}/${format(result.count)} paths · seed ${seed} · 40 animated`;
   animatePaths(result.paths);
 });
-renderToy();openTab(location.hash.slice(1)||"results",false);
+renderToy();openTab(location.hash.slice(1)||"connectome",false);
 
 async function initialize(){
   try{

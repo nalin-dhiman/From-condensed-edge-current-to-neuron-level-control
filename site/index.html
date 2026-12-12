@@ -9,7 +9,9 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script defer src="simulator.js"></script>
+  <script defer src="graph-engine.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="graph-lab.js"></script>
 </head>
 <body>
   <a class="skip" href="#explore">Skip to workspace</a>
@@ -19,14 +21,46 @@
   </header>
   <main class="wrap explorer" id="explore">
     <nav class="tabbar" role="tablist" aria-label="Workspace">
-      <button id="tab-results" role="tab" aria-selected="true" aria-controls="results" tabindex="0">Results</button>
+      <button id="tab-connectome" role="tab" aria-selected="true" aria-controls="connectome" tabindex="0">Connectome</button>
+      <button id="tab-results" role="tab" aria-selected="false" aria-controls="results" tabindex="-1">Saved results</button>
       <button id="tab-compare" role="tab" aria-selected="false" aria-controls="compare" tabindex="-1">Compare</button>
       <button id="tab-simulator" role="tab" aria-selected="false" aria-controls="simulator" tabindex="-1">Route model</button>
-      <a href="historical.html">3D map ↗</a>
+      <a href="historical.html">Original map ↗</a>
     </nav>
-    <p id="load-status" role="status">Loading results…</p>
+    <p id="load-status" role="status" hidden>Loading saved results…</p>
     <noscript><p class="notice">Enable JavaScript to use the workspace. <a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/tree/main/releases/2026-12-12/expanded/results">Open data tables</a></p></noscript>
-    <section id="results" role="tabpanel" aria-labelledby="tab-results">
+    <section id="connectome" role="tabpanel" aria-labelledby="tab-connectome">
+      <div class="graph-toolbar">
+        <label class="graph-preset-label">Connectome neighborhood<select id="graph-preset" disabled><option>Loading graph…</option></select></label>
+        <label class="graph-search-label">Find a neuron<div class="input-action"><input id="graph-search" type="search" list="graph-neurons" placeholder="Type or body ID"><button id="graph-focus" class="secondary">Find</button></div><datalist id="graph-neurons"></datalist></label>
+        <div class="graph-actions"><button id="graph-reset" class="secondary">Reset</button><button id="graph-export" class="secondary">Export scenario</button><label class="secondary file-button" for="graph-import">Import<input id="graph-import" type="file" accept=".json,application/json"></label></div>
+      </div>
+      <div class="graph-workspace">
+        <aside class="card graph-controls">
+          <h1>Graph lab</h1><span class="badge">Live CNS subgraph</span>
+          <label>View<select id="graph-view"><option value="somata">Soma positions</option><option value="topology">3D topology</option></select></label>
+          <label>Click action<select id="graph-mode"><option value="inspect">Inspect</option><option value="source">Toggle source</option><option value="target">Toggle target</option><option value="block">Block / unblock</option></select></label>
+          <div class="control-divider"></div>
+          <label>Outputs outside this subgraph<select id="graph-rule"><option value="budget">Count as lost access</option><option value="closed">Normalize inside</option></select></label>
+          <label for="graph-horizon">Horizon · transitions <output id="graph-horizon-value">50</output><input id="graph-horizon" type="range" min="1" max="100" value="50"></label>
+          <label>Minimum synapses<select id="graph-threshold"><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="20">20</option></select></label>
+          <label for="graph-density">Visible edges · route flow <output id="graph-density-value">450</output><input id="graph-density" type="range" min="100" max="1200" step="50" value="450"></label>
+          <p class="caption">Drawing limit changes the view only.</p>
+          <div class="role-counts" id="graph-role-counts"></div>
+          <button id="graph-sample" class="button">Animate successful paths</button><button id="graph-stop" class="secondary" hidden>Stop animation</button>
+          <button id="graph-screen" class="secondary">Screen selected sources</button>
+        </aside>
+        <div class="graph-stage-column">
+          <div class="card graph-stage"><div class="canvas-toolbar"><span id="graph-summary">Loading actual synapses…</span><div><button id="graph-fit" class="canvas-button" title="Reset graph view">Fit</button><button id="graph-zoom-in" class="canvas-button" aria-label="Zoom in">+</button><button id="graph-zoom-out" class="canvas-button" aria-label="Zoom out">−</button><button id="graph-labels" class="canvas-button" aria-pressed="false">Labels</button><button id="graph-spin" class="canvas-button" aria-pressed="false">Rotate</button><button id="graph-snapshot" class="canvas-button">PNG ↓</button></div></div><canvas id="graph-canvas" tabindex="0" role="img" aria-label="Interactive directed connectome subgraph. Find a body with the search control, then use its source, target, and block controls."></canvas><div id="graph-tooltip" class="graph-tooltip" hidden></div><div class="canvas-footer"><span id="graph-layout-note">Topology layout · positions are schematic</span><span>Drag: rotate · wheel: zoom · Shift-drag: pan</span></div></div>
+          <div class="metrics graph-metrics" id="graph-metrics" aria-live="polite"><div class="metric"><strong>—</strong><span>Unblocked access</span></div><div class="metric"><strong>—</strong><span>After blocks</span></div><div class="metric"><strong>—</strong><span>Relative loss</span></div></div>
+          <div id="graph-status" class="graph-status" role="status">Loading graph data…</div>
+        </div>
+        <aside class="card graph-inspector"><div class="card-heading"><h2 id="graph-selected">Select a neuron</h2><span id="graph-selected-id"></span></div><div id="graph-node-detail"></div><div class="inspector-actions"><button id="graph-source" class="secondary" aria-pressed="false">Source</button><button id="graph-target" class="secondary" aria-pressed="false">Target</button><button id="graph-block" class="secondary" aria-pressed="false">Block outputs</button></div><div class="inspector-count-actions"><button id="graph-clear-sources" class="text-button">Clear sources</button><button id="graph-clear-targets" class="text-button">Clear targets</button><button id="graph-clear-blocks" class="text-button">Clear blocks</button></div><div id="graph-edge-editor" hidden><h3>Selected connection</h3><p id="graph-edge-label" class="caption"></p><label>Synapse weight<input id="graph-edge-weight" type="number" min="0" max="100000000" step="1"></label><button id="graph-edge-apply" class="secondary">Apply weight</button></div><h3 class="inspector-heading">Connections</h3><div id="graph-neighbors" class="graph-list"></div><h3 class="inspector-heading">First-target access</h3><div id="graph-endpoints" class="graph-list"></div><div id="graph-screen-results" hidden><h3 class="inspector-heading">Additional output-block loss</h3><p class="caption">Exact local screen · current scenario</p><div id="graph-screen-list" class="graph-list"></div></div></aside>
+      </div>
+      <div class="graph-legend"><span><i class="dot start"></i> Source</span><span><i class="dot target"></i> Target</span><span>× Blocked</span><span>Size: route visits · width: route flow</span><span id="graph-display-note"></span></div>
+      <details class="panel-details"><summary>Graph &amp; calculation details</summary><p id="graph-data-description"></p><p>These are induced neighborhoods from the CNS neuronal graph, with original body IDs and synapse weights. Live probabilities apply to the selected subgraph and scenario. Outputs leaving it count as failure under the default rule. “Normalize inside” redistributes outgoing probability across eligible subgraph edges. Thresholded weight also counts as failure under the default rule.</p><p>Edited edge weights hold outside-subgraph weight fixed. Access is exact within the chosen horizon; targets absorb on first arrival and target starts are excluded. Blocks terminate departures from chosen non-target bodies. Node size shows expected successful-route visits, which can exceed one with recurrence. Animated paths are sampled conditional on success; they do not estimate the success rate. Soma views join soma coordinates, not traced neurites; unlocated bodies are shown separately.</p><p>Export saves source/target IDs, blocks, edited edges and settings with the exact results. Import restores the scenario. Full-CNS results remain in the Saved results tab.</p></details>
+    </section>
+    <section id="results" role="tabpanel" aria-labelledby="tab-results" hidden>
       <div class="section-head"><div class="view-title"><h1>Results</h1><span class="badge">Saved connectome data</span></div><a class="small-link" id="download-screen" href="#">Full screen · CSV.gz ↗</a></div>
       <div class="condition-field"><label for="condition">Condition</label><select id="condition" disabled><option>Loading…</option></select></div>
       <p class="context" id="condition-context"></p>
@@ -58,7 +92,7 @@
       <article class="card sample-panel"><div class="sample-controls"><label>Seed<input id="toy-seed" type="number" min="0" max="4294967295" value="20261212"></label><button class="button" id="toy-sample">Run 10,000 paths</button><button class="secondary" id="toy-stop" hidden>Stop animation</button></div><p id="toy-sample-result" role="status" class="context">10,000 samples · first 40 animated</p></article>
       <details class="panel-details"><summary>Model details</summary><p class="caption" id="toy-explanation"></p><p>This six-node teaching network is computed in the browser. It is separate from the saved connectome results. Paths start at S; targets absorb on first arrival.</p><p>Blocking terminates a selected fraction of departures. Removal deletes the chosen body and its incident edges, then renormalizes surviving rows while holding external weight fixed. Negative relative loss means access increased.</p></details>
     </section>
-    <details class="panel-details help"><summary>Definitions &amp; data</summary><div class="method-grid"><div><h2>Output-block loss</h2><p>(Baseline access − access after blocking) / baseline access. All connectome conditions exclude target starts. Rankings use MC estimates; exact checks are labelled separately. Whiskers and intervals are 95% Wilson sampling intervals.</p></div><div><h2>Output rules</h2><p>Row normalization uses retained outputs. Output budgets assign missing exported weight to failure. Output retained is the share of exported output weight represented in the graph.</p></div><div><h2>Comparisons</h2><p>The common-source comparison holds 46,291 source bodies and 15 target bodies fixed at 50 transitions. Native conditions can differ in several choices. Joint top-20 losses evaluate bodies together within the same model. The LC4 result is a wiring control.</p></div></div><p>Connectome results are precomputed. Access is measured in graph transitions, without firing dynamics or elapsed time. Intervals describe sampling uncertainty, not reconstruction uncertainty.</p><p class="help-links"><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/releases/2026-12-12/DATA_DICTIONARY.md">Data dictionary ↗</a><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/releases/2026-12-12/DATA_SOURCES.md">Sources &amp; reuse ↗</a><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/site/README.md" id="model-documentation">Model documentation ↗</a></p></details>
+    <details class="panel-details help"><summary>Definitions &amp; data</summary><div class="method-grid"><div><h2>Output-block loss</h2><p>(Baseline access − access after blocking) / baseline access. All connectome conditions exclude target starts. Rankings use MC estimates; exact checks are labelled separately. Whiskers and intervals are 95% Wilson sampling intervals.</p></div><div><h2>Output rules</h2><p>Row normalization uses retained outputs. Output budgets assign missing exported weight to failure. Output retained is the share of exported output weight represented in the graph.</p></div><div><h2>Comparisons</h2><p>The common-source comparison holds 46,291 source bodies and 15 target bodies fixed at 50 transitions. Native conditions can differ in several choices. Joint top-20 losses evaluate bodies together within the same model. The LC4 result is a wiring control.</p></div></div><p>Saved results are precomputed; Graph lab calculates the selected subgraph locally. Access is measured in graph transitions, without firing dynamics or elapsed time. Intervals describe sampling uncertainty, not reconstruction uncertainty.</p><p class="help-links"><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/releases/2026-12-12/DATA_DICTIONARY.md">Data dictionary ↗</a><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/releases/2026-12-12/DATA_SOURCES.md">Sources &amp; reuse ↗</a><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/blob/main/site/README.md" id="model-documentation">Model documentation ↗</a></p></details>
   </main>
   <footer class="wrap"><span>Release 2026-12-12</span><a href="https://github.com/nalin-dhiman/From-condensed-edge-current-to-neuron-level-control/tree/main/site">Source ↗</a></footer>
 </body>
