@@ -1,0 +1,22 @@
+{
+  "label": "regional_fixed15_early_visual_budget",
+  "rule": "budget",
+  "horizon": 50,
+  "nodes": 56426,
+  "edges": 6533333,
+  "synapses": 26769966,
+  "targets": 15,
+  "sources": 7356,
+  "source": "specified non-target source subset",
+  "success_exact": 0.00018893562329516943,
+  "successful_draws": 200000,
+  "seeds": [
+    12122026,
+    12122027
+  ],
+  "conditional_sampling": true,
+  "mean_steps_given_success": 3.741055,
+  "max_endpoint_share": 0.6851658720424322,
+  "two_replicate_top20_overlap": 18,
+  "seconds": 4.464792728424072
+}

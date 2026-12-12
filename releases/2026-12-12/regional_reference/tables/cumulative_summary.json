@@ -1,0 +1,9 @@
+{
+  "walks": 1000000,
+  "successful_walks": 43859,
+  "seed": 9102026,
+  "independent_of_discovery_paths": true,
+  "independence_benchmark": "Computed from individual visit probabilities in the same held-out ensemble as the cumulative union.",
+  "positive_covariance_pairs": 142,
+  "evaluated_pairs": 190
+}

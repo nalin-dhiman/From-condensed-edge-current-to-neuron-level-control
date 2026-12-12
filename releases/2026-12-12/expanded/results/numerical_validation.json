@@ -1,0 +1,135 @@
+{
+  "all_checks_passed": true,
+  "conditions": [
+    {
+      "condition": "regional_all31_budget",
+      "checks_passed": true,
+      "candidates_exact": 9,
+      "selected_exact_in_mc95_interval": 7,
+      "max_absolute_mc_exact_difference": 0.0004809375751016996,
+      "source_count": 56395,
+      "target_count": 31,
+      "eligible_count": 54562
+    },
+    {
+      "condition": "regional_fixed15_budget",
+      "checks_passed": true,
+      "candidates_exact": 17,
+      "selected_exact_in_mc95_interval": 14,
+      "max_absolute_mc_exact_difference": 0.00048093757510180024,
+      "source_count": 56411,
+      "target_count": 15,
+      "eligible_count": 54562
+    },
+    {
+      "condition": "regional_fixed15_closed",
+      "checks_passed": true,
+      "candidates_exact": 13,
+      "selected_exact_in_mc95_interval": 13,
+      "max_absolute_mc_exact_difference": 0.0006801335833984956,
+      "source_count": 56411,
+      "target_count": 15,
+      "eligible_count": 54562
+    },
+    {
+      "condition": "regional_fixed15_early_visual_budget",
+      "checks_passed": true,
+      "candidates_exact": 9,
+      "selected_exact_in_mc95_interval": 8,
+      "max_absolute_mc_exact_difference": 0.0006047618269539989,
+      "source_count": 7356,
+      "target_count": 15,
+      "eligible_count": 54562
+    },
+    {
+      "condition": "whole_cns_all_descending_closed",
+      "checks_passed": true,
+      "candidates_exact": 12,
+      "selected_exact_in_mc95_interval": 11,
+      "max_absolute_mc_exact_difference": 0.0005641739952530998,
+      "source_count": 165386,
+      "target_count": 1314,
+      "eligible_count": 164166
+    },
+    {
+      "condition": "whole_cns_fixed15_budget",
+      "checks_passed": true,
+      "candidates_exact": 18,
+      "selected_exact_in_mc95_interval": 17,
+      "max_absolute_mc_exact_difference": 0.00026744346490079995,
+      "source_count": 166685,
+      "target_count": 15,
+      "eligible_count": 165465
+    },
+    {
+      "condition": "whole_cns_fixed15_closed",
+      "checks_passed": true,
+      "candidates_exact": 18,
+      "selected_exact_in_mc95_interval": 16,
+      "max_absolute_mc_exact_difference": 0.0007516017241869996,
+      "source_count": 166685,
+      "target_count": 15,
+      "eligible_count": 165465
+    },
+    {
+      "condition": "whole_cns_fixed15_early_visual_closed",
+      "checks_passed": true,
+      "candidates_exact": 12,
+      "selected_exact_in_mc95_interval": 10,
+      "max_absolute_mc_exact_difference": 0.0006072225730169023,
+      "source_count": 13107,
+      "target_count": 15,
+      "eligible_count": 165465
+    },
+    {
+      "condition": "whole_cns_horizon100",
+      "checks_passed": true,
+      "candidates_exact": 9,
+      "selected_exact_in_mc95_interval": 9,
+      "max_absolute_mc_exact_difference": 0.0007378551840485012,
+      "source_count": 166685,
+      "target_count": 15,
+      "eligible_count": 165465
+    },
+    {
+      "condition": "whole_cns_horizon20",
+      "checks_passed": true,
+      "candidates_exact": 9,
+      "selected_exact_in_mc95_interval": 9,
+      "max_absolute_mc_exact_difference": 0.0004113975843244022,
+      "source_count": 166685,
+      "target_count": 15,
+      "eligible_count": 165465
+    },
+    {
+      "condition": "whole_cns_threshold5_closed",
+      "checks_passed": true,
+      "candidates_exact": 12,
+      "selected_exact_in_mc95_interval": 12,
+      "max_absolute_mc_exact_difference": 0.0005617302205033967,
+      "source_count": 166685,
+      "target_count": 15,
+      "eligible_count": 162164
+    },
+    {
+      "condition": "whole_cns_threshold5_fixed_budget",
+      "checks_passed": true,
+      "candidates_exact": 12,
+      "selected_exact_in_mc95_interval": 11,
+      "max_absolute_mc_exact_difference": 0.0003921328294916992,
+      "source_count": 166685,
+      "target_count": 15,
+      "eligible_count": 162164
+    },
+    {
+      "condition": "whole_cns_without_DNp11_closed",
+      "checks_passed": true,
+      "candidates_exact": 12,
+      "selected_exact_in_mc95_interval": 11,
+      "max_absolute_mc_exact_difference": 0.00045598470900879914,
+      "source_count": 166685,
+      "target_count": 14,
+      "eligible_count": 165466
+    }
+  ]
+}

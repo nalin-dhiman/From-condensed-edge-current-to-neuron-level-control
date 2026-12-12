@@ -1,0 +1,29 @@
+{
+  "version": "2026-12-12",
+  "component": "regional_reference",
+  "dataset": "optic-lobe:v1.1",
+  "nodes": 46463,
+  "edges": 6099492,
+  "synapses": 23753506,
+  "targets": 15,
+  "source_counts": {
+    "uniform_non_target": 46448,
+    "early_visual_non_target": 711
+  },
+  "filters": [
+    "remove autapses",
+    "require soma coordinates in this reference graph",
+    "remove zero-incident nodes"
+  ],
+  "transitions": [
+    "row-normalized retained outputs",
+    "metadata output budget with explicit failure deficit"
+  ],
+  "figure_typography": {
+    "family": "Latin Modern",
+    "source_text_size_pt": 10.95,
+    "weight": "normal"
+  },
+  "source_data_doi": "10.1038/s41586-025-08746-0",
+  "scope": "Reference graph for comparison with coordinate-independent regional and CNS neuronal graphs"
+}

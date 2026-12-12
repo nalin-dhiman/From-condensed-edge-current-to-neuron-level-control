@@ -1,0 +1,6 @@
+step,rows,synapses
+raw,22249949,49508904
+without_autapses,22249607,49508210
+both_neuron_labels,6533581,26770609
+both_neuron_labels_and_somas,6099492,23753506
+both_somas_all_labels,6099492,23753506

@@ -1,0 +1,22 @@
+{
+  "label": "whole_cns_fixed15_closed",
+  "rule": "closed",
+  "horizon": 50,
+  "nodes": 166700,
+  "edges": 25582837,
+  "synapses": 124177143,
+  "targets": 15,
+  "sources": 166685,
+  "source": "uniform non-target annotated neurons",
+  "success_exact": 0.053725131354250624,
+  "successful_draws": 200000,
+  "seeds": [
+    12122026,
+    12122027
+  ],
+  "conditional_sampling": true,
+  "mean_steps_given_success": 22.37899,
+  "max_endpoint_share": 0.18944112163521015,
+  "two_replicate_top20_overlap": 19,
+  "seconds": 33.20054244995117
+}

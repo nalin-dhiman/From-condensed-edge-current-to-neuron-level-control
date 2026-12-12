@@ -1,0 +1,9 @@
+{
+  "lc4_sources": 126,
+  "targets": 4,
+  "nonzero_direct_pairs": 247,
+  "direct_synapses": 7875,
+  "one_step_success": 0.05505581612001221,
+  "horizon50_success": 0.1062039395560081,
+  "interpretation": "Wiring positive control: known LC4-to-DNp02/DNp11 connectivity. This does not validate a behavioral model, a spatial synaptic gradient, or the interception ranking."
+}

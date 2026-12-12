@@ -1,0 +1,3 @@
+selection,k,exact_union_loss,selection_data
+route_interception,20,0.5455697241314916,"same graph and same model; descriptive, not external validation"
+in_strength,20,0.4185766781692073,"same graph and same model; descriptive, not external validation"

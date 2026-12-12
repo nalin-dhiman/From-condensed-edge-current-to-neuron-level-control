@@ -1,0 +1,22 @@
+{
+  "label": "regional_fixed15_budget",
+  "rule": "budget",
+  "horizon": 50,
+  "nodes": 56426,
+  "edges": 6533333,
+  "synapses": 26769966,
+  "targets": 15,
+  "sources": 56411,
+  "source": "uniform non-target annotated neurons",
+  "success_exact": 0.00028371469326677484,
+  "successful_draws": 200000,
+  "seeds": [
+    12122026,
+    12122027
+  ],
+  "conditional_sampling": true,
+  "mean_steps_given_success": 2.40743,
+  "max_endpoint_share": 0.5704489025972751,
+  "two_replicate_top20_overlap": 18,
+  "seconds": 7.378169059753418
+}

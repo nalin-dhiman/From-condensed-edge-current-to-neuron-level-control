@@ -1,0 +1,20 @@
+{
+  "export_rows": 151856684,
+  "export_weight": 311833243,
+  "autapse_rows": 123,
+  "autapse_weight": 542,
+  "neuronal_presynaptic_rows": 138216526,
+  "neuronal_presynaptic_weight": 295069014,
+  "neuronal_pair_rows_including_autapses": 25582938,
+  "neuronal_pair_weight_including_autapses": 124177617,
+  "neurons": 166700,
+  "edges": 25582837,
+  "synapses": 124177143,
+  "source_file": "connectome-weights-male-cns-v1.0-minconf-0.5.feather",
+  "source_sha256": "e35da783d1c686b2b58b3b87cd6a403ae43bfcfba8bff28e08ef752c1a56afc1",
+  "budget_rule": "All non-autaptic exported outputs, including those to unresolved segments and non-neuronal bodies.",
+  "coordinate_filter": false,
+  "zero_incident_neurons": 217,
+  "budget_raised_to_retained_count": 0,
+  "retained_budget_fraction": 0.4208416898663612
+}

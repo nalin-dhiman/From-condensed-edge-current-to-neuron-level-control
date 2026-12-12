@@ -1,0 +1,88 @@
+{
+  "walks": 5000000,
+  "seed": 13102026,
+  "horizon": 50,
+  "source": "uniform over original non-target nodes",
+  "successful_walks": 1540,
+  "hit_mc": 0.000308,
+  "hit_exact": 0.0003040613490180257,
+  "hit_exact_non_target_sources": 0.0003040613490180257,
+  "closed_hit_exact": 0.04351787607665615,
+  "closed_hit_exact_non_target_sources": 0.04351787607665615,
+  "zero_step_success_mass": 0.0,
+  "zero_step_share_of_exact_success": 0.0,
+  "retained_weight_total": 23753506.0,
+  "metadata_downstream_total": 54575995.0,
+  "missing_budget_nodes": 0,
+  "nodes_with_outgoing_mass_deficit": 45382,
+  "seconds": 11.801446810830384,
+  "interpretation": "A sensitivity scenario: missing synaptic budget leads to failure; unseen destinations and return paths are not reconstructed or inferred.",
+  "normalization": "W_ij / max(retained_out_strength_i, metadata_downstream_i); deficit goes to a cemetery state",
+  "rank_caution": "Monte Carlo ranks can reflect very small interception counts and ties. Featured-candidate effects are additionally recomputed exactly.",
+  "sampled_top10": [
+    {
+      "bodyId": 23333,
+      "cell_type": "LPLC1",
+      "block_effect": 0.00974025974025974,
+      "block_rank": 1.0
+    },
+    {
+      "bodyId": 14886,
+      "cell_type": "Li17",
+      "block_effect": 0.00909090909090909,
+      "block_rank": 2.0
+    },
+    {
+      "bodyId": 29937,
+      "cell_type": "LPLC1",
+      "block_effect": 0.007792207792207792,
+      "block_rank": 3.0
+    },
+    {
+      "bodyId": 10093,
+      "cell_type": "Am1",
+      "block_effect": 0.007142857142857143,
+      "block_rank": 4.0
+    },
+    {
+      "bodyId": 32341,
+      "cell_type": "LPLC4",
+      "block_effect": 0.006493506493506494,
+      "block_rank": 5.0
+    },
+    {
+      "bodyId": 111519,
+      "cell_type": "LOVP_unclear",
+      "block_effect": 0.006493506493506494,
+      "block_rank": 6.0
+    },
+    {
+      "bodyId": 10051,
+      "cell_type": "Li39",
+      "block_effect": 0.005844155844155844,
+      "block_rank": 7.0
+    },
+    {
+      "bodyId": 22911,
+      "cell_type": "LPLC1",
+      "block_effect": 0.005844155844155844,
+      "block_rank": 8.0
+    },
+    {
+      "bodyId": 16325,
+      "cell_type": "TmY19b",
+      "block_effect": 0.005194805194805195,
+      "block_rank": 9.0
+    },
+    {
+      "bodyId": 21677,
+      "cell_type": "LPLC1",
+      "block_effect": 0.005194805194805195,
+      "block_rank": 10.0
+    }
+  ],
+  "closed_mean_steps_given_success": 22.984125003205364,
+  "closed_mean_steps_given_nonzero_step_success": 22.984125003205364,
+  "boundary_mean_steps_given_success": 2.224438611381455,
+  "boundary_mean_steps_given_nonzero_step_success": 2.224438611381455
+}

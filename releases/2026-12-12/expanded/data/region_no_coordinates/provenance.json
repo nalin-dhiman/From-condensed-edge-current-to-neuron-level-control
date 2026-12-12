@@ -1,0 +1,20 @@
+{
+  "export_rows": 22249949,
+  "export_weight": 49508904,
+  "autapse_rows": 342,
+  "autapse_weight": 694,
+  "neuronal_presynaptic_rows": 21033405,
+  "neuronal_presynaptic_weight": 48101348,
+  "neuronal_pair_rows_including_autapses": 6533665,
+  "neuronal_pair_weight_including_autapses": 26770644,
+  "neurons": 56426,
+  "edges": 6533333,
+  "synapses": 26769966,
+  "source_file": "Neuprint_Neuron_Connections.feather",
+  "source_sha256": "2dd3288d813386962fe4acc986386b0a83f339b14ea1828d354f69afe0c3dc31",
+  "budget_rule": "max(neuron-neuron retained strength, original downstream:int); metadata includes output outside the regional edge export.",
+  "coordinate_filter": false,
+  "zero_incident_neurons": 865,
+  "budget_raised_to_retained_count": 0,
+  "retained_budget_fraction": 0.4349781007665341
+}

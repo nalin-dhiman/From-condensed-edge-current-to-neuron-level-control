@@ -1,0 +1,86 @@
+{
+  "primary": {
+    "replicates": 4,
+    "walks_per_replicate": 250000,
+    "horizons": [
+      20,
+      50,
+      100
+    ],
+    "sources": [
+      "uniform",
+      "early_visual"
+    ],
+    "seed_rule": "20261105 + 10000*source_index + replicate; source order uniform, early_visual; replicates 0..3"
+  },
+  "exact_validation": {
+    "top_nodes": 25,
+    "random_degree_quintile_nodes": 25,
+    "selection_seed": 5202601,
+    "horizon": 50,
+    "source": "uniform"
+  },
+  "current": {
+    "horizon": 50,
+    "source": "uniform",
+    "method": "Exact forward mass times residual backward hitting probability; all outgoing edge currents aggregated before normalization by exact success probability."
+  },
+  "references": {
+    "main_sets": 500,
+    "sensitivity_sets": 100,
+    "walks_per_set": 100000,
+    "neighborhoods": [
+      5,
+      15
+    ],
+    "matching_seed_rule": "6012026 + neighborhood",
+    "walk_seed_rule": "7022026 + 1000*neighborhood + reference_set_index",
+    "reference_set_index": "0-based"
+  },
+  "avoidance": {
+    "horizon": 50,
+    "source": "uniform non-target, fixed over original non-target nodes",
+    "candidates": "top25 primary + Nod1",
+    "method": "deterministic sparse recurrence"
+  },
+  "graded": {
+    "replicates": 4,
+    "walks_per_replicate": 250000,
+    "probabilities": [
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "seed_rule": "8102026 + replicate",
+    "horizon": 50
+  },
+  "cumulative": {
+    "walks": 1000000,
+    "seed": 9102026,
+    "horizon": 50,
+    "ranking": "primary discovery ranking",
+    "benchmark": "individual marginals from same independent held-out ensemble"
+  },
+  "graph_sensitivity": {
+    "walks_per_condition": 200000,
+    "conditions": 33,
+    "weight_randomization_seed_rule": "10102026 + condition_index",
+    "walk_seed_rule": "11102026 + condition_index",
+    "condition_order": "10 unperturbed repeats, thresholds 2/5/10, sigma .1/.25 with5 repeats each, retention .9/.75 with5 repeats each; 0-based condition_index"
+  },
+  "target_type_sensitivity": {
+    "walks_per_condition": 500000,
+    "horizon": 50,
+    "conditions": 11,
+    "seed_rule": "12102026 + omitted_type_index; lexicographically sorted original15 target types"
+  },
+  "open_boundary": {
+    "walks": 5000000,
+    "seed": 13102026,
+    "horizon": 50,
+    "normalization": "retained W_ij / max(retained out_strength, metadata downstream:int)",
+    "source_rule": "Uniform non-target sources; time-zero target starts excluded"
+  },
+  "cache_policy": "Completed stages are reused without recomputing. Use --stage all --force after changing graph inputs, target definitions, work budgets, seeds, or implementation. Cached-stage read time is not a simulation benchmark."
+}

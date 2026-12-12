@@ -1,0 +1,553 @@
+{
+  "featured": [
+    {
+      "bodyId": 10051,
+      "cell_type": "Li39",
+      "block_rank": 1,
+      "block_effect_mc": 0.0951124368976594,
+      "block_ci_low": 0.092393606038649,
+      "block_ci_high": 0.0979026435696003,
+      "block_effect_exact": 0.0943468370689418,
+      "avoidance_effect": 0.0044389849185091,
+      "outgoing_current_given_success": 0.1019243925965038,
+      "sample_mean_visits_given_visited": 1.0769601930036197,
+      "type_neurons": 1,
+      "type_union_effect": 0.0951124368976594,
+      "six_condition_rank_min": 1,
+      "six_condition_rank_max": 4,
+      "reference_comparisons": [
+        {
+          "neighborhood": 5,
+          "sets": 500,
+          "ratio": 0.9695656108064616,
+          "percentile": 40.0,
+          "median": 0.0980979892825892
+        },
+        {
+          "neighborhood": 15,
+          "sets": 100,
+          "ratio": 0.9979839981291924,
+          "percentile": 49.0,
+          "median": 0.0953045710912759
+        }
+      ],
+      "leading_endpoint_bodyId": 10106,
+      "leading_endpoint_type": "DNp11",
+      "leading_endpoint_share_of_intercepted": 0.6854041013268997,
+      "sensitivity_ineligible_conditions": [],
+      "sensitivity_eligible_rank_min": 1,
+      "sensitivity_eligible_rank_max": 8
+    },
+    {
+      "bodyId": 10764,
+      "cell_type": "LT1c",
+      "block_rank": 3,
+      "block_effect_mc": 0.0562184488297384,
+      "block_ci_low": 0.054094649617085,
+      "block_ci_high": 0.0584204803020729,
+      "block_effect_exact": 0.0568571111222607,
+      "avoidance_effect": 0.0366233816188191,
+      "outgoing_current_given_success": 0.058775042980018,
+      "sample_mean_visits_given_visited": 1.0355102040816329,
+      "type_neurons": 1,
+      "type_union_effect": 0.0562184488297384,
+      "six_condition_rank_min": 1,
+      "six_condition_rank_max": 9,
+      "reference_comparisons": [
+        {
+          "neighborhood": 5,
+          "sets": 500,
+          "ratio": 3.0557845078602197,
+          "percentile": 100.0,
+          "median": 0.0183973865582245
+        },
+        {
+          "neighborhood": 15,
+          "sets": 100,
+          "ratio": 2.926167561374203,
+          "percentile": 100.0,
+          "median": 0.0192123135981101
+        }
+      ],
+      "leading_endpoint_bodyId": 10106,
+      "leading_endpoint_type": "DNp11",
+      "leading_endpoint_share_of_intercepted": 0.9163265306122448,
+      "sensitivity_ineligible_conditions": [
+        "weight_ge_5",
+        "weight_ge_10"
+      ],
+      "sensitivity_eligible_rank_min": 1,
+      "sensitivity_eligible_rank_max": 8
+    },
+    {
+      "bodyId": 12236,
+      "cell_type": "LC31b",
+      "block_rank": 7,
+      "block_effect_mc": 0.0439421753097751,
+      "block_ci_low": 0.042057638648967,
+      "block_ci_high": 0.0459071083594747,
+      "block_effect_exact": 0.046254797998655,
+      "avoidance_effect": 0.003820969462087,
+      "outgoing_current_given_success": 0.0482711537371988,
+      "sample_mean_visits_given_visited": 1.0438642297650138,
+      "type_neurons": 6,
+      "type_union_effect": 0.1061955025240936,
+      "six_condition_rank_min": 5,
+      "six_condition_rank_max": 13,
+      "reference_comparisons": [
+        {
+          "neighborhood": 5,
+          "sets": 500,
+          "ratio": 1.8493301783339344,
+          "percentile": 100.0,
+          "median": 0.0237611302862978
+        },
+        {
+          "neighborhood": 15,
+          "sets": 100,
+          "ratio": 1.8532913202252708,
+          "percentile": 100.0,
+          "median": 0.0237103443102695
+        }
+      ],
+      "leading_endpoint_bodyId": 10106,
+      "leading_endpoint_type": "DNp11",
+      "leading_endpoint_share_of_intercepted": 0.8569190600522189,
+      "sensitivity_ineligible_conditions": [
+        "weight_ge_5",
+        "weight_ge_10"
+      ],
+      "sensitivity_eligible_rank_min": 5,
+      "sensitivity_eligible_rank_max": 16
+    },
+    {
+      "bodyId": 10231,
+      "cell_type": "LT1b",
+      "block_rank": 8,
+      "block_effect_mc": 0.0428178063331803,
+      "block_ci_low": 0.0409570235173936,
+      "block_ci_high": 0.0447591837478236,
+      "block_effect_exact": 0.0439505755545764,
+      "avoidance_effect": 0.0037507064734327,
+      "outgoing_current_given_success": 0.0467933173985648,
+      "sample_mean_visits_given_visited": 1.0589496248660248,
+      "type_neurons": 1,
+      "type_union_effect": 0.0428178063331803,
+      "six_condition_rank_min": 8,
+      "six_condition_rank_max": 12,
+      "reference_comparisons": [
+        {
+          "neighborhood": 5,
+          "sets": 500,
+          "ratio": 1.305118470712064,
+          "percentile": 97.0,
+          "median": 0.0328076012209214
+        },
+        {
+          "neighborhood": 15,
+          "sets": 100,
+          "ratio": 1.2103082125927676,
+          "percentile": 92.0,
+          "median": 0.0353776053799175
+        }
+      ],
+      "leading_endpoint_bodyId": 10106,
+      "leading_endpoint_type": "DNp11",
+      "leading_endpoint_share_of_intercepted": 0.7706323687031085,
+      "sensitivity_ineligible_conditions": [],
+      "sensitivity_eligible_rank_min": 2,
+      "sensitivity_eligible_rank_max": 26
+    },
+    {
+      "bodyId": 16474,
+      "cell_type": "LT60",
+      "block_rank": 11,
+      "block_effect_mc": 0.039444699403396,
+      "block_ci_low": 0.0376573792003298,
+      "block_ci_high": 0.041313208835214,
+      "block_effect_exact": 0.0388025659006397,
+      "avoidance_effect": 0.0129089087029562,
+      "outgoing_current_given_success": 0.0399366238731767,
+      "sample_mean_visits_given_visited": 1.027923211169286,
+      "type_neurons": 1,
+      "type_union_effect": 0.039444699403396,
+      "six_condition_rank_min": 2,
+      "six_condition_rank_max": 18,
+      "reference_comparisons": [
+        {
+          "neighborhood": 5,
+          "sets": 500,
+          "ratio": 2.069083611084613,
+          "percentile": 100.0,
+          "median": 0.0190638499053786
+        },
+        {
+          "neighborhood": 15,
+          "sets": 100,
+          "ratio": 2.056858035175142,
+          "percentile": 100.0,
+          "median": 0.0191771618307324
+        }
+      ],
+      "leading_endpoint_bodyId": 10106,
+      "leading_endpoint_type": "DNp11",
+      "leading_endpoint_share_of_intercepted": 0.8679464805119254,
+      "sensitivity_ineligible_conditions": [],
+      "sensitivity_eligible_rank_min": 1,
+      "sensitivity_eligible_rank_max": 22
+    },
+    {
+      "bodyId": 11169,
+      "cell_type": "LPT52",
+      "block_rank": 20,
+      "block_effect_mc": 0.0330426801284993,
+      "block_ci_low": 0.0314051695913669,
+      "block_ci_high": 0.0347625084776539,
+      "block_effect_exact": 0.0324550300414289,
+      "avoidance_effect": 0.0106780395186221,
+      "outgoing_current_given_success": 0.0338108041641817,
+      "sample_mean_visits_given_visited": 1.0395833333333335,
+      "type_neurons": 1,
+      "type_union_effect": 0.0330426801284993,
+      "six_condition_rank_min": 19,
+      "six_condition_rank_max": 51,
+      "reference_comparisons": [
+        {
+          "neighborhood": 5,
+          "sets": 500,
+          "ratio": 1.5154630366686703,
+          "percentile": 100.0,
+          "median": 0.0218036859553727
+        },
+        {
+          "neighborhood": 15,
+          "sets": 100,
+          "ratio": 1.6100231360937751,
+          "percentile": 100.0,
+          "median": 0.020523108884427
+        }
+      ],
+      "leading_endpoint_bodyId": 10063,
+      "leading_endpoint_type": "DNp27",
+      "leading_endpoint_share_of_intercepted": 0.4256944444444416,
+      "sensitivity_ineligible_conditions": [],
+      "sensitivity_eligible_rank_min": 11,
+      "sensitivity_eligible_rank_max": 8586
+    }
+  ],
+  "sensitivity_families": [
+    {
+      "family": "edge_threshold",
+      "conditions": 3,
+      "median_spearman": 0.4543298951326233,
+      "min_spearman": 0.3375428829717524,
+      "max_spearman": 0.633957540562083,
+      "median_top20_overlap": 12.0
+    },
+    {
+      "family": "synapse_thinning",
+      "conditions": 10,
+      "median_spearman": 0.7227498566073012,
+      "min_spearman": 0.7186125741714529,
+      "max_spearman": 0.7277281587345393,
+      "median_top20_overlap": 19.0
+    },
+    {
+      "family": "unperturbed_sampling",
+      "conditions": 10,
+      "median_spearman": 0.7266456379521847,
+      "min_spearman": 0.716547981749194,
+      "max_spearman": 0.7288939747140779,
+      "median_top20_overlap": 20.0
+    },
+    {
+      "family": "weight_noise",
+      "conditions": 10,
+      "median_spearman": 0.7252132325966787,
+      "min_spearman": 0.7195328649747387,
+      "max_spearman": 0.7284627474947636,
+      "median_top20_overlap": 19.0
+    }
+  ],
+  "cumulative": [
+    {
+      "k": 1,
+      "effect": 0.093823388586151,
+      "ci_low": 0.0911299433084243,
+      "ci_high": 0.0965879814691623,
+      "independence_benchmark": 0.093823388586151
+    },
+    {
+      "k": 2,
+      "effect": 0.1434141225290134,
+      "ci_low": 0.1401650891389558,
+      "ci_high": 0.146725617002618,
+      "independence_benchmark": 0.1457654757539938
+    },
+    {
+      "k": 5,
+      "effect": 0.2657607332588522,
+      "ci_low": 0.2616471839370852,
+      "ci_high": 0.2699153129167438,
+      "independence_benchmark": 0.2774792122545472
+    },
+    {
+      "k": 10,
+      "effect": 0.3907293827948653,
+      "ci_low": 0.3861727858904548,
+      "ci_high": 0.3953051200006219,
+      "independence_benchmark": 0.4231780806928933
+    },
+    {
+      "k": 20,
+      "effect": 0.5512893590825144,
+      "ci_low": 0.5466302829577596,
+      "ci_high": 0.5559394511472009,
+      "independence_benchmark": 0.6016053400425049
+    },
+    {
+      "k": 50,
+      "effect": 0.7133313573040881,
+      "ci_low": 0.70908065364955,
+      "ci_high": 0.7175446929399425,
+      "independence_benchmark": 0.8137476657981635
+    },
+    {
+      "k": 100,
+      "effect": 0.8048063111334047,
+      "ci_low": 0.801070268152936,
+      "ci_high": 0.8084889629571614,
+      "independence_benchmark": 0.9167712952832128
+    },
+    {
+      "k": 250,
+      "effect": 0.909323057981258,
+      "ci_low": 0.906599675236926,
+      "ci_high": 0.9119747419754785,
+      "independence_benchmark": 0.981213170104057
+    },
+    {
+      "k": 500,
+      "effect": 0.9484028363619782,
+      "ci_low": 0.9462929693285288,
+      "ci_high": 0.950434159266806,
+      "independence_benchmark": 0.9958056219935438
+    },
+    {
+      "k": 1000,
+      "effect": 0.9678287238651132,
+      "ci_low": 0.9661358847634026,
+      "ci_high": 0.9694396161179633,
+      "independence_benchmark": 0.9993542447959964
+    }
+  ],
+  "pairwise_top20": {
+    "pairs": 190,
+    "positive_covariance_pairs": 142,
+    "negative_covariance_pairs": 48,
+    "median_covariance": 0.0003909889554274,
+    "minimum_covariance": -0.0015127718999568,
+    "maximum_covariance": 0.0055312904360253
+  },
+  "numerical_checks": {
+    "exact_carriage_greater_than_exact_block_for_featured": true
+  },
+  "boundary_scenario": {
+    "walks": 5000000,
+    "seed": 13102026,
+    "horizon": 50,
+    "source": "uniform over original non-target nodes",
+    "successful_walks": 1540,
+    "hit_mc": 0.000308,
+    "hit_exact": 0.0003040613490180257,
+    "hit_exact_non_target_sources": 0.0003040613490180257,
+    "closed_hit_exact": 0.04351787607665615,
+    "closed_hit_exact_non_target_sources": 0.04351787607665615,
+    "zero_step_success_mass": 0.0,
+    "zero_step_share_of_exact_success": 0.0,
+    "retained_weight_total": 23753506.0,
+    "metadata_downstream_total": 54575995.0,
+    "missing_budget_nodes": 0,
+    "nodes_with_outgoing_mass_deficit": 45382,
+    "seconds": 11.801446810830384,
+    "interpretation": "A sensitivity scenario: missing synaptic budget leads to failure; unseen destinations and return paths are not reconstructed or inferred.",
+    "normalization": "W_ij / max(retained_out_strength_i, metadata_downstream_i); deficit goes to a cemetery state",
+    "rank_caution": "Monte Carlo ranks can reflect very small interception counts and ties. Featured-candidate effects are additionally recomputed exactly.",
+    "sampled_top10": [
+      {
+        "bodyId": 23333,
+        "cell_type": "LPLC1",
+        "block_effect": 0.00974025974025974,
+        "block_rank": 1.0
+      },
+      {
+        "bodyId": 14886,
+        "cell_type": "Li17",
+        "block_effect": 0.00909090909090909,
+        "block_rank": 2.0
+      },
+      {
+        "bodyId": 29937,
+        "cell_type": "LPLC1",
+        "block_effect": 0.007792207792207792,
+        "block_rank": 3.0
+      },
+      {
+        "bodyId": 10093,
+        "cell_type": "Am1",
+        "block_effect": 0.007142857142857143,
+        "block_rank": 4.0
+      },
+      {
+        "bodyId": 32341,
+        "cell_type": "LPLC4",
+        "block_effect": 0.006493506493506494,
+        "block_rank": 5.0
+      },
+      {
+        "bodyId": 111519,
+        "cell_type": "LOVP_unclear",
+        "block_effect": 0.006493506493506494,
+        "block_rank": 6.0
+      },
+      {
+        "bodyId": 10051,
+        "cell_type": "Li39",
+        "block_effect": 0.005844155844155844,
+        "block_rank": 7.0
+      },
+      {
+        "bodyId": 22911,
+        "cell_type": "LPLC1",
+        "block_effect": 0.005844155844155844,
+        "block_rank": 8.0
+      },
+      {
+        "bodyId": 16325,
+        "cell_type": "TmY19b",
+        "block_effect": 0.005194805194805195,
+        "block_rank": 9.0
+      },
+      {
+        "bodyId": 21677,
+        "cell_type": "LPLC1",
+        "block_effect": 0.005194805194805195,
+        "block_rank": 10.0
+      }
+    ],
+    "closed_mean_steps_given_success": 22.984125003205364,
+    "closed_mean_steps_given_nonzero_step_success": 22.984125003205364,
+    "boundary_mean_steps_given_success": 2.224438611381455,
+    "boundary_mean_steps_given_nonzero_step_success": 2.224438611381455
+  },
+  "boundary_featured": [
+    {
+      "bodyId": 10051,
+      "cell_type": "Li39",
+      "closed_block_rank": 1.0,
+      "closed_block_mc": 0.0951124368976594,
+      "closed_block_exact": 0.0943468370689418,
+      "closed_block_exact_excluding_target_sources": 0.0943468370689418,
+      "boundary_block_rank": 7.0,
+      "boundary_visit_count": 9,
+      "boundary_block_mc": 0.0058441558441558,
+      "boundary_block_exact": 0.0060004643880624,
+      "boundary_block_exact_excluding_target_sources": 0.0060004643880624,
+      "boundary_ci_low": 0.0030776306453565,
+      "boundary_ci_high": 0.0110699347525443,
+      "output_survival_probability": 0.507091728525981,
+      "retained_out_strength": 53557.0,
+      "metadata_downstream_count": 105616.0
+    },
+    {
+      "bodyId": 10764,
+      "cell_type": "LT1c",
+      "closed_block_rank": 3.0,
+      "closed_block_mc": 0.0562184488297384,
+      "closed_block_exact": 0.0568571111222607,
+      "closed_block_exact_excluding_target_sources": 0.0568571111222607,
+      "boundary_block_rank": 489.0,
+      "boundary_visit_count": 1,
+      "boundary_block_mc": 0.0006493506493506,
+      "boundary_block_exact": 0.0006843661296353,
+      "boundary_block_exact_excluding_target_sources": 0.0006843661296353,
+      "boundary_ci_low": 0.0001146325834245,
+      "boundary_ci_high": 0.0036691752890929,
+      "output_survival_probability": 0.0038480375008745,
+      "retained_out_strength": 55.0,
+      "metadata_downstream_count": 14293.0
+    },
+    {
+      "bodyId": 12236,
+      "cell_type": "LC31b",
+      "closed_block_rank": 7.0,
+      "closed_block_mc": 0.0439421753097751,
+      "closed_block_exact": 0.046254797998655,
+      "closed_block_exact_excluding_target_sources": 0.046254797998655,
+      "boundary_block_rank": 2698.0,
+      "boundary_visit_count": 0,
+      "boundary_block_mc": 0.0,
+      "boundary_block_exact": 1.0781244541669763e-05,
+      "boundary_block_exact_excluding_target_sources": 1.0781244541669763e-05,
+      "boundary_ci_low": 0.0,
+      "boundary_ci_high": 0.0024883381818445,
+      "output_survival_probability": 0.0038243133619191,
+      "retained_out_strength": 33.0,
+      "metadata_downstream_count": 8629.0
+    },
+    {
+      "bodyId": 10231,
+      "cell_type": "LT1b",
+      "closed_block_rank": 8.0,
+      "closed_block_mc": 0.0428178063331803,
+      "closed_block_exact": 0.0439505755545764,
+      "closed_block_exact_excluding_target_sources": 0.0439505755545764,
+      "boundary_block_rank": 2498.0,
+      "boundary_visit_count": 0,
+      "boundary_block_mc": 0.0,
+      "boundary_block_exact": 3.276858909303977e-05,
+      "boundary_block_exact_excluding_target_sources": 3.276858909303977e-05,
+      "boundary_ci_low": 0.0,
+      "boundary_ci_high": 0.0024883381818445,
+      "output_survival_probability": 0.0089326825674555,
+      "retained_out_strength": 194.0,
+      "metadata_downstream_count": 21718.0
+    },
+    {
+      "bodyId": 16474,
+      "cell_type": "LT60",
+      "closed_block_rank": 11.0,
+      "closed_block_mc": 0.039444699403396,
+      "closed_block_exact": 0.0388025659006397,
+      "closed_block_exact_excluding_target_sources": 0.0388025659006397,
+      "boundary_block_rank": 532.0,
+      "boundary_visit_count": 1,
+      "boundary_block_mc": 0.0006493506493506,
+      "boundary_block_exact": 0.0010452384211195,
+      "boundary_block_exact_excluding_target_sources": 0.0010452384211195,
+      "boundary_ci_low": 0.0001146325834245,
+      "boundary_ci_high": 0.0036691752890929,
+      "output_survival_probability": 0.0628193218764514,
+      "retained_out_strength": 541.0,
+      "metadata_downstream_count": 8612.0
+    },
+    {
+      "bodyId": 11169,
+      "cell_type": "LPT52",
+      "closed_block_rank": 20.0,
+      "closed_block_mc": 0.0330426801284993,
+      "closed_block_exact": 0.0324550300414289,
+      "closed_block_exact_excluding_target_sources": 0.0324550300414289,
+      "boundary_block_rank": 2604.0,
+      "boundary_visit_count": 0,
+      "boundary_block_mc": 0.0,
+      "boundary_block_exact": 4.713483954301964e-05,
+      "boundary_block_exact_excluding_target_sources": 4.713483954301964e-05,
+      "boundary_ci_low": 0.0,
+      "boundary_ci_high": 0.0024883381818445,
+      "output_survival_probability": 0.0066555740432612,
+      "retained_out_strength": 76.0,
+      "metadata_downstream_count": 11419.0
+    }
+  ]
+}

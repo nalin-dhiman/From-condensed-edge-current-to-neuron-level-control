@@ -1,0 +1,5 @@
+{
+  "source_rule": "Uniform probability remains over the original non-target source set; the removed cell retains its original source mass as failure.",
+  "counterfactual": "All incident edges removed; surviving presynaptic output probabilities renormalized; no biological plasticity simulated.",
+  "candidates": 26
+}

@@ -1,0 +1,13 @@
+{
+  "sets": 100,
+  "successful_draws_per_set": 20000,
+  "common_sources": 166479,
+  "features": [
+    "in_degree",
+    "out_degree",
+    "in_strength",
+    "out_strength"
+  ],
+  "matching": "15 nearest non-descending candidates in same soma-side stratum; standardized log1p features; no coordinate requirement",
+  "interpretation": "Exploratory structural comparisons; ratios are not p-values or biological validation"
+}

@@ -1,0 +1,5 @@
+comparison,rows_checked,matching_rows,interpretation
+Canonical bodyId against original export :ID(Body-ID),46463,46463,Canonical IDs preserve original optic-lobe v1.1 neuron identifiers
+Original export :ID(Body-ID) against original export bodyId:long for canonical nodes,46463,46463,No numeric remapping or sequential relabeling of canonical IDs
+Canonical bodyId against canonical bodyId:long,46463,46463,Original bodyId property remains in canonical metadata
+Canonical x/y/z provenance,46463,46463,Coordinates parsed from original somaLocation:point{srid:9157}; they are soma locations rather than whole-arbor centroids

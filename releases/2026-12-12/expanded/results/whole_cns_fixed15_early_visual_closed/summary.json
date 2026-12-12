@@ -1,0 +1,22 @@
+{
+  "label": "whole_cns_fixed15_early_visual_closed",
+  "rule": "closed",
+  "horizon": 50,
+  "nodes": 166700,
+  "edges": 25582837,
+  "synapses": 124177143,
+  "targets": 15,
+  "sources": 13107,
+  "source": "specified non-target source subset",
+  "success_exact": 0.055854464867156624,
+  "successful_draws": 200000,
+  "seeds": [
+    12122026,
+    12122027
+  ],
+  "conditional_sampling": true,
+  "mean_steps_given_success": 23.43874,
+  "max_endpoint_share": 0.18896469971490706,
+  "two_replicate_top20_overlap": 19,
+  "seconds": 28.347726583480835
+}
