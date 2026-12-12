@@ -2,7 +2,13 @@
 
 Live site: <https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/>
 
-The workspace uses a single teal accent, flat surfaces, and compact controls.
+The workspace uses a teal interface accent, flat surfaces, and compact controls.
+Solid graph markers use distinct colors by neuron class; an optional cell-type
+mode highlights up to eight named types per neighborhood and groups the rest as
+“Other types”. Groups are fixed for each neighborhood, independent of selection.
+A uniform-teal mode and marker-size control are also available. Class colors
+remain consistent across neighborhoods. Source rings, target squares, selection
+halos and blocked crosses remain distinct in every color mode.
 Definitions and model notes are available in expandable help panels. The
 archived 3D map retains its original class colors inside the viewer.
 
@@ -155,7 +161,8 @@ They demonstrate successful routes; their frequency is not a success-rate
 estimate. Reduced-motion preferences disable animation. The scenario JSON
 includes graph release/source hashes and an exact neighborhood fingerprint,
 body IDs, threshold, output rule, horizon,
-blocks, edited edges, camera settings and exact summary results. Imported
+blocks, edited edges, camera settings, color mode, marker scale and exact summary
+results. Older scenarios without color/scale settings use class colors at 110%. Imported
 results are recomputed rather than trusted. Editing never changes repository
 data. PNG export captures the graph view. The standalone HTML includes both
 current graph data and the graph engine and works offline.
