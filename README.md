@@ -3,12 +3,22 @@
 Live site: <https://nalin-dhiman.github.io/From-condensed-edge-current-to-neuron-level-control/>
 
 The workspace uses a teal interface accent, flat surfaces, and compact controls.
-Solid graph markers use distinct colors by neuron class; an optional cell-type
-mode highlights up to eight named types per neighborhood and groups the rest as
-“Other types”. Groups are fixed for each neighborhood, independent of selection.
-A uniform-teal mode and marker-size control are also available. Class colors
-remain consistent across neighborhoods. Source rings, target squares, selection
-halos and blocked crosses remain distinct in every color mode.
+Graph markers use distinct colors by neuron class. Cell-type modes can color
+every type or highlight eight named types with an explicit “Other types” group.
+Groups are fixed for each neighborhood, independent of selection. Every legend
+swatch is a color picker. Class colors are shared with the surrounding soma
+sample and remain consistent across neighborhoods. Source rings, target squares,
+selection halos and blocked crosses remain distinct in every color mode.
+
+The **Appearance** drawer provides independent visibility, color, opacity and
+size/width controls for graph bodies, surrounding somata and synaptic links.
+It also provides contrast, background color, one color for all layers, and a
+fit-to-sample view. Its smaller marker defaults reduce overlap. Display changes
+never rerun or change the scientific model. Context remains a deterministic
+sample of 4,000 actual soma positions, with source neuron-class metadata; these
+points are not additional model nodes. All-cell-type colors are categorical,
+with no numerical ordering or claim that every type has a perceptually unique
+color. The scrollable legend provides exact labels and editable swatches.
 Definitions and model notes are available in expandable help panels. The
 archived 3D map retains its original class colors inside the viewer.
 
@@ -128,6 +138,7 @@ use only the Python standard library. No full graph is downloaded by the
 browser. Each dataset records source hashes, selection rules, original soma
 coordinates or explicit missing positions, and full CNS neuronal in/out sums.
 A 4,000-point deterministic soma sample provides visual context in soma mode.
+Its aligned source classes and their counts have a separate content fingerprint.
 It does not enter the model. Topology coordinates are schematic. Unlocated
 bodies remain in calculations and appear in a separate side group in soma mode.
 Connections are graph edges between bodies, not traced neurite geometries.
@@ -161,8 +172,22 @@ They demonstrate successful routes; their frequency is not a success-rate
 estimate. Reduced-motion preferences disable animation. The scenario JSON
 includes graph release/source hashes and an exact neighborhood fingerprint,
 body IDs, threshold, output rule, horizon,
-blocks, edited edges, camera settings, color mode, marker scale and exact summary
-results. Older scenarios without color/scale settings use class colors at 110%. Imported
+blocks, edited edges, camera settings, color mode, marker scale, custom palettes,
+layer appearance and exact summary results. Older scenarios without display
+settings use the current class-color defaults and an 80% marker scale. Imported
 results are recomputed rather than trusted. Editing never changes repository
 data. PNG export captures the graph view. The standalone HTML includes both
 current graph data and the graph engine and works offline.
+
+## Original map display
+
+The Original map wrapper also offers independent appearance controls for its
+surrounding soma layers, highlighted bodies and synaptic links. Original colors
+can be restored at any time. Its archived HTML and computational data are
+unchanged; the wrapper adjusts Plotly display properties. The separate original
+HTML download retains its archived appearance. The wrapper adapts the scene and
+legend to narrow screens.
+
+```sh
+python tests/historical_browser.py --site-dir _site
+```

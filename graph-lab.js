@@ -10,7 +10,9 @@
   const camera={yaw:.32,pitch:-.16,zoom:1.3,panX:0,panY:0};
   let graphs,dataset,model,settings,result,selectedNode,selectedEdge=null,positions=[],projected=[],drawnEdges=[],edgeMap=new Map(),nodeMap=new Map();
   let width=700,height=500,view="somata",density=450,labels=false,spin=false,tick=null,paths=null,pathStart=0,hover=null,pointer=null,screenResults=null,baseOriginal=null;
-  let statusOverride="",layoutCache=new Map(),coverage=[],colorMode="class",nodeScale=110,typeColors=new Map();
+  let statusOverride="",layoutCache=new Map(),coverage=[],colorMode="class",nodeScale=80,typeColors=new Map(),contextPositions=[];
+  const appearanceDefaults={neuronsVisible:true,nodeOpacity:100,neuronColor:"#2e7b7f",contextVisible:true,contextMode:"class",contextColor:"#657780",contextOpacity:65,contextSize:125,edgesVisible:true,edgeColor:"#627e82",edgeOpacity:40,edgeWidth:100,contrast:110,background:"#ffffff",palette:{class:{},type:{}}};
+  let appearance=clone(appearanceDefaults),frameContext=false;
   // Category color is independent of source, target, selection and block roles.
   const classPalette={
     visual_projection:["Visual projection","#0072b2"],
@@ -21,7 +23,12 @@
     ascending_neuron:["Ascending","#ba3e72"],
     vnc_motor:["VNC motor","#657600"],
     vnc_intrinsic:["VNC intrinsic","#4e626e"],
-    vnc_efferent:["VNC efferent","#5953ad"]
+    vnc_efferent:["VNC efferent","#5953ad"],
+    cb_motor:["Central brain motor","#a14a30"],
+    cb_endocrine:["Central brain endocrine","#9b4a8c"],
+    cb_efferent:["Central brain efferent","#466ca8"],
+    efferent_ascending:["Efferent ascending","#6d6739"],
+    vnc_endocrine:["VNC endocrine","#a14f5d"]
   };
   const typePalette=["#0072b2","#ce5a00","#87539b","#00866c","#ba3e72","#997000","#5953ad","#657600"];
   function prepareTypeColors(){
@@ -32,15 +39,70 @@
     typeColors=new Map([...new Set([...priority,...ranked])].slice(0,8).map((type,i)=>[type,typePalette[i]]));
   }
   function nodeColor(node){
-    if(colorMode==="single")return {key:"all",label:"All neurons",color:accent()};
-    if(colorMode==="type")return typeColors.has(node.type)?{key:node.type,label:node.type,color:typeColors.get(node.type)}:{key:"other",label:"Other types",color:"#687780"};
-    const entry=classPalette[node.superclass];return {key:node.superclass||"unclassified",label:entry?.[0]||node.superclass?.replaceAll("_"," ")||"Unclassified",color:entry?.[1]||"#687780"};
+    if(colorMode==="single")return {key:"all",label:"All neurons",color:appearance.neuronColor};
+    if(colorMode==="type-all"){const key=node.type||"__untyped";return {key,label:node.type||"Untyped",color:paletteColor("type",key,typeColors.get(node.type)||typeColor(key))};}
+    if(colorMode==="type")return typeColors.has(node.type)?{key:node.type,label:node.type,color:paletteColor("type",node.type,typeColors.get(node.type))}:{key:"other",label:"Other types",color:paletteColor("type","__other","#687780")};
+    return classColor(node.superclass);
+  }
+  function paletteColor(kind,key,fallback){return Object.prototype.hasOwnProperty.call(appearance.palette[kind],key)?appearance.palette[kind][key]:fallback;}
+  function classColor(category){const key=category||"unclassified",entry=classPalette[key];return {key,label:entry?.[0]||category?.replaceAll("_"," ")||"Unclassified",color:paletteColor("class",key,entry?.[1]||"#687780")};}
+  function typeColor(key){
+    let hash=2166136261;for(const c of key)hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;
+    const hue=(hash%360)/60,chroma=.56,x=chroma*(1-Math.abs(hue%2-1)),m=.14,rgb=hue<1?[chroma,x,0]:hue<2?[x,chroma,0]:hue<3?[0,chroma,x]:hue<4?[0,x,chroma]:hue<5?[x,0,chroma]:[chroma,0,x];
+    return "#"+rgb.map(c=>Math.round((c+m)*255).toString(16).padStart(2,"0")).join("");
+  }
+  function contrastColor(hex){
+    const background=appearance.background;return "#"+[1,3,5].map(i=>{const base=parseInt(background.slice(i,i+2),16),value=parseInt(hex.slice(i,i+2),16);return Math.round(Math.max(0,Math.min(255,base+(value-base)*appearance.contrast/100))).toString(16).padStart(2,"0");}).join("");
+  }
+  function legendKey(item,kind){
+    return `<label class="graph-color-key" role="listitem" data-category="${esc(item.key==="other"?"Other types":item.key)}" data-color="${item.color}" data-count="${item.count}"><input type="color" value="${item.color}" data-palette="${kind}" data-key="${esc(item.key==="other"?"__other":item.key)}" aria-label="Color for ${esc(item.label)}" title="Change ${esc(item.label)} color">${esc(item.label)}<small>${item.count}</small></label>`;
+  }
+  function wireLegend(container){
+    container.querySelectorAll('input[type="color"]').forEach(input=>input.addEventListener("input",()=>{
+      if(input.dataset.palette==="single")appearance.neuronColor=input.value;else appearance.palette[input.dataset.palette]={...appearance.palette[input.dataset.palette],[input.dataset.key]:input.value};
+      const key=input.closest(".graph-color-key");key.dataset.color=input.value;
+      // Keep the active native color picker in place during continuous changes.
+      const other=container.id==="graph-context-legend"?el("graph-color-legend"):el("graph-context-legend");
+      other.querySelectorAll('input[type="color"]').forEach(peer=>{if(peer.dataset.palette===input.dataset.palette&&peer.dataset.key===input.dataset.key){peer.value=input.value;peer.closest(".graph-color-key").dataset.color=input.value;}});
+      el("graph-neuron-color").value=appearance.neuronColor;renderInspector();draw();
+    }));
+  }
+  function renderContextLegend(){
+    const groups=new Map();for(const name of graphs.context.classes||graphs.context.points.map(()=>"unclassified")){const item=appearance.contextMode==="class"?classColor(name):{key:"context",label:"All surrounding somata",color:appearance.contextColor};if(!groups.has(item.key))groups.set(item.key,{...item,count:0});groups.get(item.key).count++;}
+    el("graph-context-legend").innerHTML=[...groups.values()].sort((a,b)=>b.count-a.count).map(item=>appearance.contextMode==="class"?legendKey(item,"class"):`<span class="graph-color-key" data-color="${item.color}" data-count="${item.count}"><i style="background:${item.color}"></i>${item.label}<small>${item.count}</small></span>`).join("");
+    wireLegend(el("graph-context-legend"));
   }
   function renderColorLegend(){
     const groups=new Map();for(const node of dataset.nodes){const item=nodeColor(node);if(!groups.has(item.key))groups.set(item.key,{...item,count:0});groups.get(item.key).count++;}
-    const title=colorMode==="class"?"Neuron class":colorMode==="type"?"Cell type":"Uniform color";
+    const title=colorMode==="class"?"Neuron class":colorMode.startsWith("type")?"Cell type":"Uniform color";
     el("graph-color-legend").setAttribute("aria-label",title+" color legend");
-    el("graph-color-legend").innerHTML=`<strong>${title}</strong>`+[...groups.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)).map(item=>`<span class="graph-color-key" role="listitem" data-category="${esc(item.key==="other"?"Other types":item.key)}" data-color="${item.color}" data-count="${item.count}"><i style="background:${item.color}"></i>${esc(item.label)}<small>${item.count}</small></span>`).join("");
+    el("graph-color-legend").innerHTML=`<strong>${title}</strong>`+[...groups.values()].sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label)).map(item=>legendKey(item,colorMode==="class"?"class":colorMode.startsWith("type")?"type":"single")).join("");
+    wireLegend(el("graph-color-legend"));
+  }
+  const appearanceControls={neuronsVisible:"graph-neurons-visible",nodeOpacity:"graph-node-opacity",neuronColor:"graph-neuron-color",contextVisible:"graph-context-visible",contextMode:"graph-context-mode",contextColor:"graph-context-color",contextOpacity:"graph-context-opacity",contextSize:"graph-context-size",edgesVisible:"graph-edges-visible",edgeColor:"graph-edge-color",edgeOpacity:"graph-edge-opacity",edgeWidth:"graph-edge-width",contrast:"graph-contrast",background:"graph-background"};
+  function syncAppearance(){
+    for(const [key,id] of Object.entries(appearanceControls)){const input=el(id);if(input.type==="checkbox")input.checked=appearance[key];else input.value=appearance[key];const output=el(id+"-value");if(output)output.textContent=appearance[key]+"%";}
+  }
+  function updateAppearance(){syncAppearance();syncControls();renderColorLegend();renderContextLegend();renderInspector();draw();}
+  function resetAppearance(){appearance=clone(appearanceDefaults);colorMode="class";nodeScale=80;updateAppearance();}
+  function readAppearance(input){
+    const out=clone(appearanceDefaults);if(input===undefined)return out;
+    if(!input||typeof input!=="object"||Array.isArray(input))throw Error("Invalid display settings.");
+    const ranges={nodeOpacity:[0,100],contextOpacity:[0,100],contextSize:[50,250],edgeOpacity:[0,100],edgeWidth:[50,250],contrast:[50,200]};
+    for(const [key,id] of Object.entries(appearanceControls)){
+      if(!Object.prototype.hasOwnProperty.call(input,key))continue;const value=input[key];
+      if(ranges[key]){const [min,max]=ranges[key];if(!Number.isFinite(value)||value<min||value>max)throw Error(`Invalid ${key} display value.`);out[key]=Math.round(value);}
+      else if(typeof out[key]==="boolean"){if(typeof value!=="boolean")throw Error(`Invalid ${key} display value.`);out[key]=value;}
+      else if(key==="contextMode"){if(!["class","single"].includes(value))throw Error("Invalid context color mode.");out[key]=value;}
+      else{if(typeof value!=="string"||!/^#[0-9a-f]{6}$/i.test(value))throw Error(`Invalid ${key} display color.`);out[key]=value.toLowerCase();}
+    }
+    if(input.palette!==undefined){
+      if(!input.palette||typeof input.palette!=="object"||Array.isArray(input.palette))throw Error("Invalid color palette.");
+      for(const kind of ["class","type"]){const map=input.palette[kind];if(map===undefined)continue;if(!map||typeof map!=="object"||Array.isArray(map)||Object.keys(map).length>1000)throw Error("Invalid color palette.");
+        for(const [key,value] of Object.entries(map)){if(key.length>128||typeof value!=="string"||!/^#[0-9a-f]{6}$/i.test(value))throw Error("Invalid palette color.");}
+        out.palette[kind]=Object.fromEntries(Object.entries(map).map(([key,value])=>[key,value.toLowerCase()]));
+      }
+    }return out;
   }
   const accent=()=>getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
   function notify(text){statusOverride=text;el("graph-status").textContent=text;}
@@ -74,48 +136,48 @@
     if(!dataset)return;
     if(view==="topology"){positions=topology(dataset);el("graph-layout-note").textContent="3D topology · schematic positions";}
     else{
-      const located=dataset.nodes.filter(n=>n.position).map(n=>n.position),mins=[0,1,2].map(k=>Math.min(...located.map(p=>p[k]))),maxs=[0,1,2].map(k=>Math.max(...located.map(p=>p[k]))),center=mins.map((v,k)=>(v+maxs[k])/2),scale=Math.max(...maxs.map((v,k)=>v-mins[k]),1)/2;
+      const located=dataset.nodes.filter(n=>n.position).map(n=>n.position),extent=frameContext?[...located,...graphs.context.points]:located,mins=[0,1,2].map(k=>Math.min(...extent.map(p=>p[k]))),maxs=[0,1,2].map(k=>Math.max(...extent.map(p=>p[k]))),center=mins.map((v,k)=>(v+maxs[k])/2),scale=Math.max(...maxs.map((v,k)=>v-mins[k]),1)/2;
       let missing=0;positions=dataset.nodes.map(n=>n.position?n.position.map((v,k)=>(v-center[k])/scale):[1.25,(missing++%10)*.12-.5,0]);
-      el("graph-layout-note").textContent=`Actual soma positions · ${dataset.nodes.length-located.length} unlocated in side group`;
+      contextPositions=graphs.context.points.map((point,i)=>({point:point.map((v,k)=>(v-center[k])/scale),category:graphs.context.classes?.[i]||"unclassified"}));
+      el("graph-layout-note").textContent=`Actual soma positions · ${dataset.nodes.length-located.length} unlocated · ${num(graphs.context.points.length)} surrounding somata sampled`;
     }
     fit();
   }
   function resize(){const box=canvas.getBoundingClientRect();if(!box.width||!box.height)return;width=box.width;height=box.height;const ratio=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);draw();}
   function project(point){const cy=Math.cos(camera.yaw),sy=Math.sin(camera.yaw),cp=Math.cos(camera.pitch),sp=Math.sin(camera.pitch),x=point[0]*cy-point[2]*sy,z=point[0]*sy+point[2]*cy,y=point[1]*cp-z*sp,zz=point[1]*sp+z*cp,perspective=3.8/(3.8+zz);const scale=Math.min(width,height)*.34*camera.zoom;return {x:width/2+camera.panX+x*scale*perspective,y:height/2+camera.panY+y*scale*perspective,z:zz,scale:perspective};}
   function draw(now=performance.now()){
-    ctx.clearRect(0,0,width,height);ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);if(!dataset||!positions.length)return;
+    ctx.clearRect(0,0,width,height);ctx.fillStyle=appearance.background;ctx.fillRect(0,0,width,height);if(!dataset||!positions.length)return;
     const color=accent(),sourceSet=new Set(settings.sources),targetSet=new Set(settings.targets),blockedSet=new Set(settings.blocked),focus=selectedNode,nodeStats=new Map((result?.nodeCurrent||[]).map(n=>[n.id,n]));
     projected=positions.map(project);
-    if(view==="somata"){
-      ctx.fillStyle="#a5afb1";ctx.globalAlpha=.24;
-      // A faint subset of actual soma positions gives context without affecting the graph.
-      const located=dataset.nodes.filter(n=>n.position).map(n=>n.position),min=[0,1,2].map(k=>Math.min(...located.map(p=>p[k]))),max=[0,1,2].map(k=>Math.max(...located.map(p=>p[k]))),center=min.map((v,k)=>(v+max[k])/2),scale=Math.max(...max.map((v,k)=>v-min[k]),1)/2;
-      for(const point of graphs.context.points){const normalized=point.map((v,k)=>(v-center[k])/scale);if(normalized.some(v=>Math.abs(v)>2))continue;const p=project(normalized);if(p.x>0&&p.x<width&&p.y>0&&p.y<height)ctx.fillRect(p.x,p.y,1,1);}
+    if(view==="somata"&&appearance.contextVisible&&appearance.contextOpacity>0){
+      ctx.globalAlpha=appearance.contextOpacity/100;const colors=new Map(),radius=.8*appearance.contextSize/100;
+      for(const item of contextPositions){const p=project(item.point);if(p.z< -3.5||p.x<0||p.x>width||p.y<0||p.y>height)continue;
+        const key=appearance.contextMode==="class"?item.category:"single";if(!colors.has(key))colors.set(key,contrastColor(appearance.contextMode==="class"?classColor(key).color:appearance.contextColor));ctx.fillStyle=colors.get(key);ctx.beginPath();ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();}
       ctx.globalAlpha=1;
     }
     const maxCurrent=Math.max(...drawnEdges.map(e=>e.conditionalSuccessfulTraversals||0),.00001),maxWeight=Math.max(...drawnEdges.map(e=>e.weight),1);
-    drawnEdges.forEach((edge,index)=>{
+    if(appearance.edgesVisible&&appearance.edgeOpacity>0)drawnEdges.forEach((edge,index)=>{
       const a=projected[edge.sourceIndex],b=projected[edge.targetIndex];if(!a||!b)return;
       const selected=edge.key===selectedEdge,connected=focus&&(edge.source===focus||edge.target===focus),important=(edge.conditionalSuccessfulTraversals||0)/maxCurrent;
-      ctx.globalAlpha=selected?1:connected?.85:focus?.12:.16+.32*Math.sqrt(important);
-      ctx.strokeStyle=selected||connected?color:"#718b8d";ctx.lineWidth=selected?2.8:connected?1.3:.35+1.7*Math.sqrt(important||edge.weight/maxWeight*.08);
+      ctx.globalAlpha=appearance.edgeOpacity/100;
+      ctx.strokeStyle=contrastColor(selected?color:appearance.edgeColor);ctx.lineWidth=(selected?2.8:connected?1.3:.35+1.7*Math.sqrt(important||edge.weight/maxWeight*.08))*appearance.edgeWidth/100;
       ctx.setLineDash(blockedSet.has(edge.source)?[4,4]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();ctx.setLineDash([]);
       if(selected||connected||index<22){const x=a.x+(b.x-a.x)*.77,y=a.y+(b.y-a.y)*.77,angle=Math.atan2(b.y-a.y,b.x-a.x),size=selected?5:3;ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-size*Math.cos(angle-.5),y-size*Math.sin(angle-.5));ctx.lineTo(x-size*Math.cos(angle+.5),y-size*Math.sin(angle+.5));ctx.closePath();ctx.fill();}
     });ctx.globalAlpha=1;
     const maxNode=Math.max(...(result?.nodeCurrent||[]).map(n=>n.conditionalSuccessfulVisits||0),.001);
     const drawPriority=i=>dataset.nodes[i].id===focus?3:blockedSet.has(dataset.nodes[i].id)?2:targetSet.has(dataset.nodes[i].id)?1:0;
     const order=dataset.nodes.map((_,i)=>i).sort((a,b)=>drawPriority(a)-drawPriority(b)||projected[b].z-projected[a].z);
-    for(const i of order){
-      const node=dataset.nodes[i],p=projected[i],stat=nodeStats.get(node.id),selected=node.id===focus,target=targetSet.has(node.id),source=sourceSet.has(node.id),blocked=blockedSet.has(node.id),radius=(3.8+3.2*Math.sqrt((stat?.conditionalSuccessfulVisits||0)/maxNode))*(nodeScale/100)*(selected?1.2:1);
-      p.radius=radius;ctx.globalAlpha=1;
+    if(appearance.neuronsVisible&&appearance.nodeOpacity>0)for(const i of order){
+      const node=dataset.nodes[i],p=projected[i],stat=nodeStats.get(node.id),selected=node.id===focus,target=targetSet.has(node.id),source=sourceSet.has(node.id),blocked=blockedSet.has(node.id),radius=(2.8+2.4*Math.sqrt((stat?.conditionalSuccessfulVisits||0)/maxNode))*(nodeScale/100)*(selected?1.2:1);
+      p.radius=radius;ctx.globalAlpha=appearance.nodeOpacity/100;
       // A white separation halo keeps solid soma markers distinct from edges.
       ctx.fillStyle="#fff";ctx.beginPath();if(target)ctx.rect(p.x-radius-1.5,p.y-radius-1.5,(radius+1.5)*2,(radius+1.5)*2);else ctx.arc(p.x,p.y,radius+1.5,0,Math.PI*2);ctx.fill();
-      if(source&&!target){ctx.strokeStyle="#34474d";ctx.lineWidth=1;ctx.beginPath();ctx.arc(p.x,p.y,radius+2.5,0,Math.PI*2);ctx.stroke();}
+      if(source&&!target){ctx.strokeStyle="#34474d";ctx.lineWidth=.8;ctx.beginPath();ctx.arc(p.x,p.y,radius+1.7,0,Math.PI*2);ctx.stroke();}
       if(selected){ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(p.x,p.y,radius+5,0,Math.PI*2);ctx.stroke();ctx.strokeStyle="#233940";ctx.lineWidth=2;ctx.stroke();}
-      ctx.fillStyle=nodeColor(node).color;ctx.strokeStyle="#34474d";ctx.lineWidth=selected||target?1.5:1;
+      ctx.fillStyle=contrastColor(nodeColor(node).color);ctx.strokeStyle="#34474d";ctx.lineWidth=selected||target?1.3:.8;
       ctx.beginPath();if(target)ctx.rect(p.x-radius,p.y-radius,radius*2,radius*2);else ctx.arc(p.x,p.y,radius,0,Math.PI*2);ctx.fill();ctx.stroke();
       if(blocked){ctx.beginPath();ctx.moveTo(p.x-radius-2,p.y-radius-2);ctx.lineTo(p.x+radius+2,p.y+radius+2);ctx.moveTo(p.x+radius+2,p.y-radius-2);ctx.lineTo(p.x-radius-2,p.y+radius+2);ctx.strokeStyle="#fff";ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle="#233940";ctx.lineWidth=2.3;ctx.stroke();}
-      if(selected||target||labels){ctx.globalAlpha=selected||target?1:.8;ctx.font=`${selected?"600 ":""}${selected?12:10}px system-ui,sans-serif`;const text=`${node.type||node.id}${selected?" · "+node.id:""}`,textWidth=ctx.measureText(text).width;let labelX=p.x+radius+5;if(labelX+textWidth>width-3)labelX=p.x-radius-5-textWidth;labelX=Math.max(3,Math.min(width-textWidth-3,labelX));const labelY=Math.max(12,Math.min(height-4,p.y+2));ctx.fillStyle="#fff";ctx.fillRect(labelX-2,labelY-11,textWidth+4,15);ctx.fillStyle=selected?color:"#526467";ctx.fillText(text,labelX,labelY);}
+      if(selected||target||labels){ctx.globalAlpha=appearance.nodeOpacity/100*(selected||target?1:.8);ctx.font=`${selected?"600 ":""}${selected?12:10}px system-ui,sans-serif`;const text=`${node.type||node.id}${selected?" · "+node.id:""}`,textWidth=ctx.measureText(text).width;let labelX=p.x+radius+5;if(labelX+textWidth>width-3)labelX=p.x-radius-5-textWidth;labelX=Math.max(3,Math.min(width-textWidth-3,labelX));const labelY=Math.max(12,Math.min(height-4,p.y+2));ctx.fillStyle="#fff";ctx.fillRect(labelX-2,labelY-11,textWidth+4,15);ctx.fillStyle=selected?color:"#526467";ctx.fillText(text,labelX,labelY);}
     }ctx.globalAlpha=1;
     if(paths){
       const t=(now-pathStart)/420;let ongoing=false;
@@ -135,6 +197,7 @@
   function syncControls(){
     el("graph-preset").value=dataset.id;el("graph-rule").value=settings.rule;el("graph-horizon").value=settings.horizon;el("graph-horizon-value").textContent=settings.horizon;el("graph-threshold").value=settings.minSynapses;el("graph-density-value").textContent=density;el("graph-density").value=density;el("graph-view").value=view;
     el("graph-color-mode").value=colorMode;el("graph-node-size").value=nodeScale;el("graph-node-size-value").textContent=nodeScale+"%";
+    syncAppearance();
   }
   function renderInspector(){
     if(!dataset)return;const index=nodeMap.get(selectedNode),node=dataset.nodes[index];if(!node)return;
@@ -183,11 +246,11 @@
     selectedNode=data.focus.find(id=>!data.defaultTargets.includes(id))||data.defaultSources[0]||data.nodes[0].id;selectedEdge=null;el("graph-search").value="";
     el("graph-neurons").innerHTML=data.nodes.map(n=>`<option value="${esc(n.type||"untyped")} · ${n.id}">${esc(n.instance)}</option>`).join("");
     el("graph-data-description").textContent=data.selection+" "+data.boundaryRule;
-    prepareTypeColors();renderColorLegend();setPositions();run();resize();
+    prepareTypeColors();renderColorLegend();renderContextLegend();setPositions();run();resize();
   }
   function exportScenario(){
     if(!dataset||!result)throw Error("Choose valid sources and targets before exporting.");
-    return {schema:"connectome-graph-scenario",version:1,release:graphs.release,datasetId:dataset.id,dataset_sha256:dataset.content_sha256,source_sha256:graphs.source_sha256,settings:clone(settings),selectedNode,selectedEdge,view:{mode:view,density,colorMode,nodeScale,camera:{...camera}},results:{scope:"exact selected CNS subgraph",baselineSuccess:result.baselineSuccess,interventionSuccess:result.interventionSuccess,relativeLoss:result.relativeLoss,absoluteLoss:result.absoluteLoss,originalWeightAccess:baseOriginal,endpoints:clone(result.endpoints)}};
+    return {schema:"connectome-graph-scenario",version:1,release:graphs.release,datasetId:dataset.id,dataset_sha256:dataset.content_sha256,source_sha256:graphs.source_sha256,settings:clone(settings),selectedNode,selectedEdge,view:{mode:view,density,colorMode,nodeScale,frameContext,appearance:clone(appearance),camera:{...camera}},results:{scope:"exact selected CNS subgraph",baselineSuccess:result.baselineSuccess,interventionSuccess:result.interventionSuccess,relativeLoss:result.relativeLoss,absoluteLoss:result.absoluteLoss,originalWeightAccess:baseOriginal,endpoints:clone(result.endpoints)}};
   }
   function importScenario(input){
     if(!input||input.schema!=="connectome-graph-scenario"||input.version!==1||input.release!==graphs.release)throw Error("Unsupported scenario format or data release.");
@@ -200,11 +263,13 @@
     if(![1,5,10,20].includes(input.settings.minSynapses))throw Error("Scenario threshold must be 1, 5, 10 or 20 synapses.");
     if(!input.settings.edgeOverrides||typeof input.settings.edgeOverrides!=="object"||Array.isArray(input.settings.edgeOverrides))throw Error("Scenario edge weights must be an object.");
     if(Object.values(input.settings.edgeOverrides).some(weight=>!Number.isSafeInteger(weight)||weight<0||weight>100000000))throw Error("Scenario weights must be integers from 0 to 100,000,000.");
+    const restoredAppearance=readAppearance(input.view?.appearance);
     // Validate the complete imported model before replacing the active scenario.
     GraphEngine.createModel(data).analyze(input.settings);
     view=["topology","somata"].includes(input.view?.mode)?input.view.mode:"topology";density=Math.min(1200,Math.max(100,Number(input.view?.density)||450));
-    colorMode=["class","type","single"].includes(input.view?.colorMode)?input.view.colorMode:"class";
-    nodeScale=Number.isFinite(input.view?.nodeScale)?Math.round(Math.max(75,Math.min(175,input.view.nodeScale))/5)*5:110;
+    colorMode=["class","type","type-all","single"].includes(input.view?.colorMode)?input.view.colorMode:"class";
+    nodeScale=Number.isFinite(input.view?.nodeScale)?Math.round(Math.max(25,Math.min(175,input.view.nodeScale))/5)*5:80;
+    appearance=restoredAppearance;frameContext=input.view?.frameContext===true;
     loadDataset(input.datasetId,input.settings);
     if(input.selectedNode&&nodeMap.has(String(input.selectedNode)))selectNode(input.selectedNode);
     if(input.selectedEdge&&edgeMap.has(input.selectedEdge))selectEdge(...input.selectedEdge.split(">"));
@@ -213,7 +278,8 @@
   }
   function download(filename,type,content){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   function hitTest(x,y){
-    const nodes=projected.map((p,i)=>({i,d:Math.hypot(p.x-x,p.y-y)})).filter(v=>v.d<Math.max(9,projected[v.i].radius+4)).sort((a,b)=>a.d-b.d);if(nodes.length)return {node:dataset.nodes[nodes[0].i].id};
+    const nodes=appearance.neuronsVisible&&appearance.nodeOpacity>0?projected.map((p,i)=>({i,d:Math.hypot(p.x-x,p.y-y)})).filter(v=>v.d<Math.max(9,projected[v.i].radius+4)).sort((a,b)=>a.d-b.d):[];if(nodes.length)return {node:dataset.nodes[nodes[0].i].id};
+    if(!appearance.edgesVisible||appearance.edgeOpacity===0)return null;
     let match=null,distance=5;for(const edge of drawnEdges){const a=projected[edge.sourceIndex],b=projected[edge.targetIndex],dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;if(!l)continue;const t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/l)),d=Math.hypot(a.x+t*dx-x,a.y+t*dy-y);if(d<distance){distance=d;match={edge:edge.key};}}return match;
   }
   canvas.addEventListener("pointerdown",event=>{pointer={x:event.offsetX,y:event.offsetY,downX:event.offsetX,downY:event.offsetY,shift:event.shiftKey,moved:false};canvas.setPointerCapture(event.pointerId);});
@@ -233,14 +299,27 @@
   el("graph-focus").onclick=()=>{if(!dataset)return;const query=el("graph-search").value.trim().toLowerCase(),found=dataset.nodes.find(n=>n.id===query)||dataset.nodes.find(n=>`${n.type} · ${n.id}`.toLowerCase()===query)||dataset.nodes.find(n=>[n.type,n.instance].some(s=>s?.toLowerCase().includes(query)));if(found&&query)selectNode(found.id);else notify("No matching body in this neighborhood.");};
   el("graph-search").addEventListener("keydown",event=>{if(event.key==="Enter")el("graph-focus").click();});
   for(const [id,key] of [["graph-rule","rule"],["graph-horizon","horizon"],["graph-threshold","minSynapses"]])el(id).addEventListener("input",()=>{settings[key]=key==="rule"?el(id).value:Number(el(id).value);run();});
-  el("graph-view").onchange=()=>{view=el("graph-view").value;setPositions();};
+  el("graph-view").onchange=()=>{view=el("graph-view").value;frameContext=false;setPositions();};
   el("graph-color-mode").onchange=()=>{colorMode=el("graph-color-mode").value;renderColorLegend();renderInspector();draw();};
   el("graph-node-size").oninput=()=>{nodeScale=Number(el("graph-node-size").value);el("graph-node-size-value").textContent=nodeScale+"%";draw();};
+  el("graph-appearance-toggle").onclick=()=>{const panel=el("graph-appearance");panel.hidden=!panel.hidden;el("graph-appearance-toggle").setAttribute("aria-expanded",!panel.hidden);};
+  el("graph-appearance-close").onclick=()=>{el("graph-appearance").hidden=true;el("graph-appearance-toggle").setAttribute("aria-expanded",false);el("graph-appearance-toggle").focus();};
+  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!el("graph-appearance").hidden)el("graph-appearance-close").click();});
+  for(const [key,id] of Object.entries(appearanceControls))el(id).addEventListener("input",()=>{
+    const input=el(id);appearance[key]=input.type==="checkbox"?input.checked:input.type==="range"?Number(input.value):input.value;
+    if(key==="neuronColor")colorMode="single";if(key==="contextColor")appearance.contextMode="single";
+    if(["neuronColor","contextColor","contextMode"].includes(key)){syncControls();renderColorLegend();renderContextLegend();renderInspector();}else{const output=el(id+"-value");if(output)output.textContent=appearance[key]+"%";}
+    draw();
+  });
+  el("graph-appearance-reset").onclick=resetAppearance;
+  el("graph-show-all").onclick=()=>{appearance.neuronsVisible=true;appearance.contextVisible=true;appearance.edgesVisible=true;for(const key of ["nodeOpacity","contextOpacity","edgeOpacity"])if(appearance[key]===0)appearance[key]=appearanceDefaults[key];updateAppearance();};
+  el("graph-color-all").onclick=()=>{const chosen=el("graph-all-color").value;appearance.neuronColor=chosen;appearance.contextColor=chosen;appearance.edgeColor=chosen;colorMode="single";appearance.contextMode="single";updateAppearance();};
+  el("graph-fit-context").onclick=()=>{view="somata";frameContext=true;setPositions();syncControls();};
   el("graph-density").oninput=()=>{density=Number(el("graph-density").value);el("graph-density-value").textContent=density;updateDrawingEdges();draw();};
   for(const [id,role] of [["graph-source","source"],["graph-target","target"],["graph-block","block"]])el(id).onclick=()=>roleAction(role);
   for(const [id,key] of [["graph-clear-sources","sources"],["graph-clear-targets","targets"],["graph-clear-blocks","blocked"]])el(id).onclick=()=>{settings[key]=[];run();};
   el("graph-edge-apply").onclick=()=>{if(!selectedEdge)return;const weight=Number(el("graph-edge-weight").value);if(!Number.isSafeInteger(weight)||weight<0||weight>100000000)return notify("Use a whole synapse weight from 0 to 100,000,000.");settings.edgeOverrides[selectedEdge]=weight;run();};
-  el("graph-reset").onclick=()=>{view="somata";density=450;colorMode="class";nodeScale=110;loadDataset(dataset.id);};el("graph-fit").onclick=fit;
+  el("graph-reset").onclick=()=>{view="somata";density=450;colorMode="class";nodeScale=80;appearance=clone(appearanceDefaults);frameContext=false;loadDataset(dataset.id);};el("graph-fit").onclick=fit;
   el("graph-zoom-in").onclick=()=>{camera.zoom=Math.min(8,camera.zoom*1.2);draw();};el("graph-zoom-out").onclick=()=>{camera.zoom=Math.max(.25,camera.zoom/1.2);draw();};
   el("graph-labels").onclick=()=>{labels=!labels;el("graph-labels").setAttribute("aria-pressed",labels);draw();};
   el("graph-spin").onclick=()=>{spin=!spin;el("graph-spin").setAttribute("aria-pressed",spin);if(spin)startFrame();};
